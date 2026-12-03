@@ -235,3 +235,5 @@ export default class ClassicSpider extends Spider {
 // v4
 
 // v5
+
+// v6
