@@ -17,6 +17,7 @@ on:
       - "upstreams-pan.txt"
       - "upstreams-extra.txt"
       - "discover.py"
+      - "mihon.py"
       - "rank.py"
       - "voice-config.json"
       - "build.py"
