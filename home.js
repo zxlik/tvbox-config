@@ -227,3 +227,5 @@ export default class ClassicSpider extends Spider {
 // pan2
 
 // rank
+
+// repo board
