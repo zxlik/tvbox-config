@@ -735,7 +735,6 @@ def main() -> int:
     sites_a = [s for s in sites_a if not is_allow(s)]
 
     raw_p, report_p = collect(pan) if pan else (empty_raw(), [])
-    raw_p, report_p = collect(pan) if pan else (empty_raw(), [])
     raw = merge_raw(raw_g, raw_a)
     report = report_g + report_a
     dropped = dropped_g + dropped_a
@@ -766,6 +765,27 @@ def main() -> int:
 
     DIST.mkdir(parents=True, exist_ok=True)
 
+    # 发现其他多仓聚合：算可用率；挑好的直连源并进自用版（老人版不动）
+    extras = []
+    extra_sites = []
+    try:
+        import discover
+        extras = discover.probe_all(load_upstreams(UPSTREAMS_EXTRA_FILE))
+        good = [e for e in extras
+                if e.get("ok") and e.get("type") in ("采集站", "混合", "爬虫源")
+                and e.get("cms", 0) >= 5]
+        good.sort(key=lambda x: (-(x.get("avail") or 0), -x.get("cms", 0)))
+        for e in good[:8]:
+            for s in (e.get("sites") or []):
+                if (s.get("api") or "").startswith("http"):
+                    extra_sites.append(s)
+        if extra_sites:
+            extra_sites = apply_common(extra_sites, common)
+            extra_sites, dropped_e = health_check(extra_sites, common)
+            log(f"[discover] 并入自用版 {len(extra_sites)} 个直连源（剔除 {len(dropped_e)}）")
+    except Exception as exc:
+        log(f"[discover] 失败: {exc}")
+
     results = {}
     for _fname, pname in OUTPUTS:
         profile = profiles.get(pname)
@@ -790,7 +810,10 @@ def main() -> int:
         else:
             prof = dict(profile)
             prof["block_api_domains"] = list(block_domains)
-            results[pname] = apply_profile(sites_g, prof)
+            pool = sites_g
+            if pname == "self" and extra_sites:
+                pool = dedup_by_api(sites_g + extra_sites)
+            results[pname] = apply_profile(pool, prof)
 
     for fname, pname in OUTPUTS:
         if pname in results:
@@ -815,12 +838,6 @@ def main() -> int:
             if rep:
                 r["ok"] = rep.get("ok")
                 r["added"] = rep.get("added")
-        try:
-            import discover
-            extras = discover.probe_all(load_upstreams(UPSTREAMS_EXTRA_FILE))
-        except Exception as exc2:
-            log(f"[discover] 失败: {exc2}")
-            extras = []
         rank.generate_repos(repos, extras, "https://zxlik.github.io/tvbox-config/", DIST)
     except Exception as exc:
         log(f"[rank] 生成失败: {exc}")
