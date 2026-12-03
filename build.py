@@ -802,6 +802,13 @@ def main() -> int:
     if "self" in results:
         write_json(DIST / "config.json", make_config(results["self"], raw))
 
+    # 采集站榜单（静态网页，放在 Pages 上给人看）
+    try:
+        import rank
+        rank.generate(sites_g, DIST)
+    except Exception as exc:
+        log(f"[rank] 生成失败: {exc}")
+
     # 首页源：把采集站列表内嵌进 home.js 再发布（减少 App 运行时的网络请求）
     cms = build_cms_list(sites_g, common, profiles)
     src = ROOT / "home.js"
