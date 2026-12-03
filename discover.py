@@ -16,12 +16,10 @@ def detect_type(sites):
         name = str(s.get("name") or "")
         api = str(s.get("api") or "")
         t = str(s.get("type"))
-        if t == "3" or api.startswith("csp_") or api.startswith("jar"):
-            pan += 1
+        if t == "3" or api.startswith("csp_") or api.endswith(".jar") or "spider" in api:
+            spider += 1
         elif t in ("0", "1", "9", "10"):
             cms += 1
-        if api.endswith(".jar") or "spider" in api:
-            spider += 1
         if any(k in name for k in ADULT_KW):
             adult += 1
         if any(k in name for k in PAN_KW):
@@ -29,13 +27,25 @@ def detect_type(sites):
     n = len(sites) or 1
     if adult >= max(2, n * 0.3):
         return "成人"
-    if pan >= max(2, n * 0.5):
-        return "网盘"
-    if pan and cms:
+    if cms and spider:
         return "混合"
-    if pan:
-        return "混合"
-    return "采集站"
+    if cms:
+        return "采集站"
+    if spider:
+        return "网盘" if pan >= max(2, n * 0.5) else "爬虫源"
+    return "未知"
+
+
+def counts(sites):
+    cms = spider = 0
+    for s in sites:
+        api = str(s.get("api") or "")
+        t = str(s.get("type"))
+        if t == "3" or api.startswith("csp_") or api.endswith(".jar") or "spider" in api:
+            spider += 1
+        elif t in ("0", "1", "9", "10"):
+            cms += 1
+    return cms, spider
 
 
 def probe(url):
@@ -43,15 +53,17 @@ def probe(url):
         raw = build.fetch(url, timeout=12, retries=1)
         d = json.loads(raw.decode("utf-8", "ignore"))
         sites = d.get("sites") or []
+        cms, spider = counts(sites)
         return {
             "url": url, "ok": True, "count": len(sites),
             "type": detect_type(sites),
-            "spider": bool(d.get("spider")),
+            "cms": cms, "spider": spider,
+            "has_spider": bool(d.get("spider")),
             "lives": len(d.get("lives") or []),
         }
     except Exception:
         return {"url": url, "ok": False, "count": 0, "type": "未知",
-                "spider": False, "lives": 0}
+                "cms": 0, "spider": 0, "has_spider": False, "lives": 0}
 
 
 def probe_all(urls, workers=10):
