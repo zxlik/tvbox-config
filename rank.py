@@ -59,7 +59,8 @@ def generate_repos(repos, extras, base_url, outdir):
             f"<td class='name'>{html.escape(short_name(r['url']))}"
             f"<div class='url'><a href='{html.escape(r['url'])}' target='_blank' rel='noopener'>"
             f"{html.escape(r['url'])}</a></div></td>"
-            f"<td>{html.escape(r.get('type') or '未知')}</td>"
+            f"<td>{html.escape(r.get('type') or '未知')}"
+            f"<div class='cmp'>采集 {r.get('cms', 0)} / 爬虫 {r.get('spider', 0)}</div></td>"
             f"<td>{r.get('count') if r.get('ok') else '—'}</td>"
             f"<td>{_badge(r.get('ok'))}</td>"
             "</tr>"
@@ -96,6 +97,7 @@ def generate_repos(repos, extras, base_url, outdir):
   td.name {{ font-weight:700; }}
   td .url {{ font-weight:400; font-size:12px; }}
   td .url a {{ color:#1a73e8; text-decoration:none; word-break:break-all; }}
+  td .cmp {{ font-weight:400; font-size:12px; color:#999; }}
   .ok {{ color:#2e7d32; font-weight:700; }}
   .bad {{ color:#c0392b; font-weight:700; }}
   .unk {{ color:#999; font-weight:700; }}
