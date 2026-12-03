@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""上游仓库榜单：列出每个上游仓库的类型、是否可用、贡献源数，并给出多仓配置链接。"""
+"""榜单页：1) 我们在用的上游仓库；2) 自动发现的其他多仓聚合地址（类型/源数/状态）。"""
 
 import html
 import json
@@ -15,13 +15,21 @@ def short_name(url):
     m = re.search(r"github\.io/([^/]+)", url)
     if m:
         return m.group(1)
-    m = re.search(r"aliyuncs\.com/([^/]+/[^/?]+)", url)
+    m = re.search(r"([a-z0-9.-]+\.(?:cn|com|vip|top|org|net|cc|dev))/", url)
     if m:
         return m.group(1)
     return url
 
 
-def generate_repos(repos, base_url, outdir):
+def _badge(ok):
+    if ok is True:
+        return "<span class='ok'>可用</span>"
+    if ok is False:
+        return "<span class='bad'>不可用</span>"
+    return "<span class='unk'>未测</span>"
+
+
+def generate_repos(repos, extras, base_url, outdir):
     rows = []
     ok_cnt = 0
     for i, r in enumerate(repos, 1):
@@ -30,8 +38,6 @@ def generate_repos(repos, base_url, outdir):
         ok = r.get("ok")
         if ok:
             ok_cnt += 1
-        badge = "<span class='ok'>可用</span>" if ok else \
-                "<span class='bad'>不可用</span>" if ok is False else "<span class='unk'>未测</span>"
         added = r.get("added")
         rows.append(
             "<tr>"
@@ -40,8 +46,22 @@ def generate_repos(repos, base_url, outdir):
             f"<div class='url'><a href='{html.escape(r['url'])}' target='_blank' rel='noopener'>"
             f"{html.escape(r['url'])}</a></div></td>"
             f"<td>{typ}</td>"
-            f"<td>{badge}</td>"
+            f"<td>{_badge(ok)}</td>"
             f"<td>{added if added is not None else '—'}</td>"
+            "</tr>"
+        )
+
+    erows = []
+    for i, r in enumerate(extras, 1):
+        erows.append(
+            "<tr>"
+            f"<td class='rank'>{i}</td>"
+            f"<td class='name'>{html.escape(short_name(r['url']))}"
+            f"<div class='url'><a href='{html.escape(r['url'])}' target='_blank' rel='noopener'>"
+            f"{html.escape(r['url'])}</a></div></td>"
+            f"<td>{html.escape(r.get('type') or '未知')}</td>"
+            f"<td>{r.get('count') if r.get('ok') else '—'}</td>"
+            f"<td>{_badge(r.get('ok'))}</td>"
             "</tr>"
         )
 
@@ -89,18 +109,26 @@ def generate_repos(repos, base_url, outdir):
 </head>
 <body>
   <h1>上游仓库榜单</h1>
-  <div class="sub">共 {len(repos)} 个上游仓库，可用 {ok_cnt} 个　每天 03:17 自动更新</div>
+  <div class="sub">每天 03:17 自动更新　·　自用上游客 {len(repos)} 个（可用 {ok_cnt}）　·　发现其他聚合 {len(extras)} 个</div>
+
+  <h2>① 我们在用的上游仓库</h2>
   <table>
-    <tr><th>#</th><th>仓库（点链接可打开源）</th><th>类型</th><th>状态</th><th>源数</th></tr>
+    <tr><th>#</th><th>仓库（点链接打开源）</th><th>类型</th><th>状态</th><th>源数</th></tr>
     {''.join(rows)}
   </table>
-  <h2>多仓配置（把上面多个仓库聚合成一份）</h2>
+
+  <h2>② 其他多仓聚合地址（自动发现）</h2>
+  <table>
+    <tr><th>#</th><th>地址</th><th>类型</th><th>源数</th><th>状态</th></tr>
+    {''.join(erows)}
+  </table>
+
+  <h2>③ 多仓配置（把上面多个仓库聚合成一份）</h2>
   <ul>{links}</ul>
 </body>
 </html>
 """
     (outdir / "rank.html").write_text(doc, encoding="utf-8")
     (outdir / "rank.json").write_text(json.dumps(
-        {"repos": repos, "ok": ok_cnt, "total": len(repos)}, ensure_ascii=False),
-        encoding="utf-8")
-    print(f"[rank] {len(repos)} 个上游仓库，可用 {ok_cnt}，已生成 rank.html")
+        {"repos": repos, "extras": extras}, ensure_ascii=False), encoding="utf-8")
+    print(f"[rank] 自用 {len(repos)} 仓库（可用 {ok_cnt}）+ 发现 {len(extras)} 个聚合，已生成 rank.html")
