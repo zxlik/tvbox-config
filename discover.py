@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""发现其他多仓聚合地址：逐个抓取，统计源数、判断类型、记录是否可用。"""
+"""发现其他多仓聚合地址：逐个抓取，统计源数、判断类型、抽样测可用率。"""
 
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -48,6 +48,35 @@ def counts(sites):
     return cms, spider
 
 
+def cms_apis(sites, limit=12):
+    out = []
+    for s in sites:
+        api = s.get("api") or ""
+        if api.startswith("http") and "provide/vod" in api:
+            out.append(api)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _alive(api):
+    try:
+        build.fetch(api + "?ac=list&limit=1", timeout=8, retries=0)
+        return True
+    except Exception:
+        return False
+
+
+def availability(sites, sample=12):
+    """抽样探测直连源，返回 (可用率, 抽样数)。"""
+    apis = cms_apis(sites, sample)
+    if not apis:
+        return None, 0
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        res = list(ex.map(_alive, apis))
+    return round(sum(res) / len(res), 3), len(res)
+
+
 def probe(url):
     try:
         raw = build.fetch(url, timeout=12, retries=1)
@@ -56,14 +85,13 @@ def probe(url):
         cms, spider = counts(sites)
         return {
             "url": url, "ok": True, "count": len(sites),
-            "type": detect_type(sites),
-            "cms": cms, "spider": spider,
-            "has_spider": bool(d.get("spider")),
+            "type": detect_type(sites), "cms": cms, "spider": spider,
+            "has_spider": bool(d.get("spider")), "sites": sites,
             "lives": len(d.get("lives") or []),
         }
     except Exception:
         return {"url": url, "ok": False, "count": 0, "type": "未知",
-                "cms": 0, "spider": 0, "has_spider": False, "lives": 0}
+                "cms": 0, "spider": 0, "has_spider": False, "sites": [], "lives": 0}
 
 
 def probe_all(urls, workers=10):
@@ -75,13 +103,17 @@ def probe_all(urls, workers=10):
                 out.append(f.result())
             except Exception:
                 pass
-    out.sort(key=lambda r: (not r["ok"], -r["count"]))
+    for r in out:
+        if r["ok"]:
+            rate, n = availability(r["sites"])
+            r["avail"] = rate
+            r["avail_n"] = n
+    out.sort(key=lambda r: (not r["ok"], -(r.get("avail") or 0), -r["count"]))
     return out
 
 
 if __name__ == "__main__":
-    import sys
     urls = build.load_upstreams(build.ROOT / "upstreams-extra.txt")
-    res = probe_all(urls)
-    for r in res:
-        print(f"{'OK ' if r['ok'] else 'BAD'} {r['type']:6} {r['count']:5} 源  {r['url']}")
+    for r in probe_all(urls):
+        av = f"{int(r['avail']*100)}%" if r.get("avail") is not None else "—"
+        print(f"{'OK ' if r['ok'] else 'BAD'} {r['type']:6} 可用{av:4} 源{r['count']:5}  {r['url']}")
