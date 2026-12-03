@@ -21,6 +21,13 @@ def short_name(url):
     return url
 
 
+def _avail(r):
+    v = r.get("avail")
+    if v is None:
+        return "—"
+    return f"{int(v * 100)}%"
+
+
 def _badge(ok):
     if ok is True:
         return "<span class='ok'>可用</span>"
@@ -62,6 +69,7 @@ def generate_repos(repos, extras, base_url, outdir):
             f"<td>{html.escape(r.get('type') or '未知')}"
             f"<div class='cmp'>采集 {r.get('cms', 0)} / 爬虫 {r.get('spider', 0)}</div></td>"
             f"<td>{r.get('count') if r.get('ok') else '—'}</td>"
+            f"<td>{_avail(r)}</td>"
             f"<td>{_badge(r.get('ok'))}</td>"
             "</tr>"
         )
@@ -121,7 +129,7 @@ def generate_repos(repos, extras, base_url, outdir):
 
   <h2>② 其他多仓聚合地址（自动发现）</h2>
   <table>
-    <tr><th>#</th><th>地址</th><th>类型</th><th>源数</th><th>状态</th></tr>
+    <tr><th>#</th><th>地址</th><th>类型</th><th>源数</th><th>可用率</th><th>状态</th></tr>
     {''.join(erows)}
   </table>
 
