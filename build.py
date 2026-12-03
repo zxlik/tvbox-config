@@ -844,6 +844,13 @@ def main() -> int:
     except Exception as exc:
         log(f"[rank] 生成失败: {exc}")
 
+    # Mihon 扩展清单 + 自建仓库
+    try:
+        import mihon
+        mihon.run(DIST, "https://zxlik.github.io/tvbox-config/")
+    except Exception as exc:
+        log(f"[mihon] 生成失败: {exc}")
+
     # 首页源：把采集站列表内嵌进 home.js 再发布（减少 App 运行时的网络请求）
     cms = build_cms_list(sites_g, common, profiles)
     src = ROOT / "home.js"
