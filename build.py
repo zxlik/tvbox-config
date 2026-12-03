@@ -66,7 +66,7 @@ def log(msg: str) -> None:
 def fetch(url: str, timeout: int = TIMEOUT, retries: int = RETRIES) -> bytes:
     """带重试的 GET，返回原始字节。"""
     last_exc = None
-    for attempt in range(1, retries + 1):
+    for attempt in range(retries + 1):
         try:
             req = Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
             with urlopen(req, timeout=timeout) as resp:
