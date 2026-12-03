@@ -60,8 +60,10 @@ def cms_apis(sites, limit=12):
 
 
 def _alive(api):
+    sep = "&" if "?" in api else "?"
+    url = build.normalize_probe_url(api + sep + "ac=list&limit=1")
     try:
-        build.fetch(api + "?ac=list&limit=1", timeout=8, retries=0)
+        build.fetch(url, timeout=8, retries=0)
         return True
     except Exception:
         return False
