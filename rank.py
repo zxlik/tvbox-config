@@ -4,6 +4,7 @@
 import html
 import json
 import re
+import time
 
 TYPE_LABEL = {"general": "采集站", "adult": "成人", "pan": "网盘"}
 
@@ -119,7 +120,7 @@ def generate_repos(repos, extras, base_url, outdir):
 </head>
 <body>
   <h1>上游仓库榜单</h1>
-  <div class="sub">每天 03:17 自动更新　·　自用上游客 {len(repos)} 个（可用 {ok_cnt}）　·　发现其他聚合 {len(extras)} 个</div>
+  <div class="sub">生成时间：{time.strftime("%Y-%m-%d %H:%M", time.localtime())}　·　每天 03:17 自动更新　·　自用上游客 {len(repos)} 个（可用 {ok_cnt}）　·　发现其他聚合 {len(extras)} 个</div>
 
   <h2>① 我们在用的上游仓库</h2>
   <table>
@@ -140,5 +141,7 @@ def generate_repos(repos, extras, base_url, outdir):
 """
     (outdir / "rank.html").write_text(doc, encoding="utf-8")
     (outdir / "rank.json").write_text(json.dumps(
-        {"repos": repos, "extras": extras}, ensure_ascii=False), encoding="utf-8")
+        {"time": time.strftime("%Y-%m-%d %H:%M", time.localtime()),
+         "repos": repos, "extras": [{k: v for k, v in e.items() if k != "sites"} for e in extras]},
+        ensure_ascii=False), encoding="utf-8")
     print(f"[rank] 自用 {len(repos)} 仓库（可用 {ok_cnt}）+ 发现 {len(extras)} 个聚合，已生成 rank.html")
