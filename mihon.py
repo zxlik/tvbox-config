@@ -12,7 +12,9 @@ import build
 INDEX_URL = "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/index.json"
 
 # 自建仓库最多托管多少个扩展（APK 要下载托管，太多会拖慢构建）
-REPO_LIMIT = 120
+REPO_LIMIT = 200
+# 分类配额：日漫 > 韩漫 > 18+ > 国漫
+REPO_QUOTA = [(CAT_JA, 80), (CAT_KO, 40), (CAT_NSFW, 60), (CAT_ZH, 20)]
 PROBE_SAMPLE = 2
 PROBE_TIMEOUT = 5
 PROBE_WORKERS = 24
@@ -235,8 +237,25 @@ def render_html(items, base):
 
 def write_repo(items, outdir):
     """挑精选，下载 APK 托管，生成 repo.json + index.min.json。"""
-    picked = [x for x in items
-              if x["cats"] and x.get("alive") and x["apk"]][:REPO_LIMIT]
+    cand = [x for x in items if x["cats"] and x.get("alive") and x["apk"]]
+    picked, used = [], set()
+    for cat, n in REPO_QUOTA:
+        c = 0
+        for x in cand:
+            if x["pkg"] in used:
+                continue
+            if cat in x["cats"]:
+                picked.append(x)
+                used.add(x["pkg"])
+                c += 1
+                if c >= n:
+                    break
+    for x in cand:  # 配额没满就补齐
+        if len(picked) >= REPO_LIMIT:
+            break
+        if x["pkg"] not in used:
+            picked.append(x)
+            used.add(x["pkg"])
     apk_dir = outdir / "mihon" / "apk"
     apk_dir.mkdir(parents=True, exist_ok=True)
 
