@@ -36,6 +36,7 @@ DIST = ROOT / "dist"
 UPSTREAMS_FILE = ROOT / "upstreams.txt"
 UPSTREAMS_ADULT_FILE = ROOT / "upstreams-adult.txt"
 UPSTREAMS_PAN_FILE = ROOT / "upstreams-pan.txt"
+UPSTREAMS_EXTRA_FILE = ROOT / "upstreams-extra.txt"
 LOCAL_SOURCES_FILE = ROOT / "local_sources.json"
 FILTER_FILE = ROOT / "filter.json"
 
@@ -814,7 +815,13 @@ def main() -> int:
             if rep:
                 r["ok"] = rep.get("ok")
                 r["added"] = rep.get("added")
-        rank.generate_repos(repos, "https://zxlik.github.io/tvbox-config/", DIST)
+        try:
+            import discover
+            extras = discover.probe_all(load_upstreams(UPSTREAMS_EXTRA_FILE))
+        except Exception as exc2:
+            log(f"[discover] 失败: {exc2}")
+            extras = []
+        rank.generate_repos(repos, extras, "https://zxlik.github.io/tvbox-config/", DIST)
     except Exception as exc:
         log(f"[rank] 生成失败: {exc}")
 
