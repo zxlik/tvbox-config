@@ -1,0 +1,35 @@
+# 其他多仓聚合地址（每天自动探活、统计源数、判断类型）
+# 每行一个地址，# 开头为注释
+# 来源：社区聚合仓（jovian-zhibai/tvbox-sync-config 等）
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/citong.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/fantaiying.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/feimao.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/fish.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/gao_js.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/hccx.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/jigedos.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/jundie_yosakoi.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/laoliubei.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/mdxgh.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/noimank.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/shiguang.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/tinghao.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/tmoom_xh.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/ttkx.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/tvbox443.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/wangerxiao.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/xh2_t3.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/xiaohezi.json
+https://raw.githubusercontent.com/jovian-zhibai/tvbox-sync-config/main/output/xiaoma.json
+https://raw.githubusercontent.com/gaotianliuyun/gao/master/js.json
+https://raw.githubusercontent.com/HeChengChaXiu/tvbox/main/hccx.json
+https://raw.githubusercontent.com/jigedos/1024/master/jsm.json
+https://raw.githubusercontent.com/tmoom/ttkx/main/t.json
+https://raw.githubusercontent.com/tmoom/xh/main/t.json
+https://raw.liucn.cc/box/m.json
+https://szyyds.cn/tv/x.json
+https://tvbox.souljian.cn/output/all.json
+https://tvbox.souljian.cn/output/multi.json
+https://www.cttv.vip/ys/json/ctys.json
+https://raw.githubusercontent.com/ouyushan/tvbox-cfg/main/config/multi.json
+https://raw.githubusercontent.com/jiusanzhou/tvbox/main/tvbox.json
