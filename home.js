@@ -225,3 +225,5 @@ export default class ClassicSpider extends Spider {
 // pan
 
 // pan2
+
+// rank
