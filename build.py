@@ -773,8 +773,10 @@ def main() -> int:
         extras = discover.probe_all(load_upstreams(UPSTREAMS_EXTRA_FILE))
         good = [e for e in extras
                 if e.get("ok") and e.get("type") in ("采集站", "混合", "爬虫源")
-                and e.get("cms", 0) >= 5]
+                and e.get("cms", 0) >= 5
+                and (e.get("avail") or 0) >= 0.5]
         good.sort(key=lambda x: (-(x.get("avail") or 0), -x.get("cms", 0)))
+        log(f"[discover] 可用率≥50% 的聚合 {len(good)} 个（共 {len(extras)}）")
         for e in good[:8]:
             for s in (e.get("sites") or []):
                 if (s.get("api") or "").startswith("http"):
