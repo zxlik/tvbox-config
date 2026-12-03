@@ -802,10 +802,19 @@ def main() -> int:
     if "self" in results:
         write_json(DIST / "config.json", make_config(results["self"], raw))
 
-    # 采集站榜单（静态网页，放在 Pages 上给人看）
+    # 上游仓库榜单（静态网页，放在 Pages 上给人看）
     try:
         import rank
-        rank.generate(sites_g, DIST)
+        reports = list(report or []) + list(report_p or [])
+        repos = ([{"url": u, "type": "general"} for u in general]
+                 + [{"url": u, "type": "adult"} for u in adult]
+                 + [{"url": u, "type": "pan"} for u in pan])
+        for r in repos:
+            rep = next((x for x in reports if x.get("url") == r["url"]), None)
+            if rep:
+                r["ok"] = rep.get("ok")
+                r["added"] = rep.get("added")
+        rank.generate_repos(repos, "https://zxlik.github.io/tvbox-config/", DIST)
     except Exception as exc:
         log(f"[rank] 生成失败: {exc}")
 
