@@ -1,0 +1,142 @@
+# -*- coding: utf-8 -*-
+"""segments.json -> 中文字幕 SRT（LLM 批量翻译，保留时间轴）。
+
+用法：
+    python translate_srt.py 视频.segments.json
+    python translate_srt.py 视频.segments.json --bilingual
+"""
+import argparse
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CFG = HERE / "config.json"
+
+SYS = ("你是一个字幕翻译引擎。把给定的外语台词翻译成简体中文。"
+       "要求：口语化、自然、符合影视字幕习惯，不要翻译人名以外的专有名词，"
+       "不要加任何解释，不要加引号。严格按行输出，每行格式：序号|译文")
+
+LINE_RE = re.compile(r"^\s*(\d+)\s*[|｜]\s*(.+?)\s*$")
+
+
+def load_cfg():
+    if not CFG.exists():
+        print("缺 config.json，先 copy config.example.json config.json 并填 key")
+        sys.exit(1)
+    c = json.loads(CFG.read_text(encoding="utf-8"))
+    prov = c.get("provider", "qwen")
+    p = c.get(prov) or {}
+    return {
+        "base": p.get("base_url", ""),
+        "model": c.get("model") or p.get("model", "qwen-turbo"),
+        "key": c.get("key", ""),
+    }
+
+
+def call(cfg, prompt):
+    body = json.dumps({
+        "model": cfg["model"],
+        "messages": [{"role": "system", "content": SYS},
+                     {"role": "user", "content": prompt}],
+        "temperature": 0.2,
+    }).encode("utf-8")
+    req = urllib.request.Request(cfg["base"], data=body, method="POST",
+                                 headers={"Authorization": f"Bearer {cfg['key']}",
+                                          "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        d = json.loads(r.read().decode("utf-8"))
+    return d["choices"][0]["message"]["content"]
+
+
+def parse(text, idxs):
+    got = {}
+    for line in text.splitlines():
+        m = LINE_RE.match(line)
+        if m:
+            n = int(m.group(1))
+            if n in idxs:
+                got[n] = m.group(2).strip()
+    return got
+
+
+def batch_prompt(items, i, batch, total):
+    ctx = ""
+    if i > 0:
+        prev = items[max(0, i - 3):i]
+        ctx = "上文（只供语气参考，不要翻译）：\n" + \
+              "\n".join(f"{j+1}|{items[j]['text']}" for j in range(max(0, i - 3), i)) + "\n\n"
+    lines = "\n".join(f"{k+1}|{items[k]['text']}" for k in range(i, min(i + batch, total)))
+    return (ctx + f"翻译第 {i+1}~{min(i+batch, total)} 行，共 {total} 行：\n" + lines)
+
+
+def translate_all(cfg, items, batch):
+    total = len(items)
+    results = {}
+    for i in range(0, total, batch):
+        chunk = list(range(i, min(i + batch, total)))
+        idxs = set(k + 1 for k in chunk)
+        prompt = batch_prompt(items, i, batch, total)
+        for attempt in range(2):
+            try:
+                got = parse(call(cfg, prompt), idxs)
+            except Exception as e:  # noqa: BLE001
+                print(f"  批次 {i+1}-{min(i+batch,total)} 出错：{e}")
+                got = {}
+            if len(got) >= len(chunk):
+                results.update(got)
+                break
+            time.sleep(1)
+        else:
+            for k in chunk:
+                results[k + 1] = items[k]["text"]  # 翻不了就保留原文
+        print(f"  {min(i+batch,total)}/{total}")
+    return results
+
+
+def srt_time(t):
+    h = int(t // 3600)
+    m = int((t % 3600) // 60)
+    s = int(t % 60)
+    ms = int(round((t - int(t)) * 1000))
+    if ms == 1000:
+        s += 1
+        ms = 0
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("segments")
+    ap.add_argument("--provider", default="", help="覆盖 config 里的 provider")
+    ap.add_argument("--model", default="")
+    ap.add_argument("--batch", type=int, default=30)
+    ap.add_argument("--bilingual", action="store_true", help="中文+原文双行")
+    ap.add_argument("--out", default="")
+    a = ap.parse_args()
+
+    cfg = load_cfg()
+    if a.model:
+        cfg["model"] = a.model
+
+    seg = json.loads(Path(a.segments).read_text(encoding="utf-8"))
+    items = [s for s in seg if s.get("text")]
+    print(f"共 {len(items)} 句，开始翻译（{cfg['model']}）...")
+    tr = translate_all(cfg, items, a.batch)
+
+    out = Path(a.out) if a.out else Path(a.segments).with_suffix(".srt")
+    lines = []
+    for n, s in enumerate(items, 1):
+        zh = tr.get(n, s["text"])
+        body = f"{zh}\n{s['text']}" if a.bilingual else zh
+        lines.append(f"{n}\n{srt_time(s['start'])} --> {srt_time(s['end'])}\n{body}\n")
+    out.write_text("\n".join(lines), encoding="utf-8")
+    print("完成 ->", out)
+
+
+if __name__ == "__main__":
+    main()
