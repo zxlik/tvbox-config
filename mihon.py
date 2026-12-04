@@ -239,6 +239,7 @@ def render_html(items, base):
 def write_repo(items, outdir):
     """挑精选，下载 APK 托管，生成 repo.json + index.min.json。"""
     cand = [x for x in items if x["cats"] and x.get("alive") and x["apk"]]
+    cand.sort(key=lambda x: (x["nsfw"], x["name"]))  # 同桶里非 18+ 优先
     picked, used = [], set()
     for cat, n in REPO_QUOTA:
         c = 0
