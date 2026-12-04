@@ -13,8 +13,6 @@ INDEX_URL = "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/index.json"
 
 # 自建仓库最多托管多少个扩展（APK 要下载托管，太多会拖慢构建）
 REPO_LIMIT = 200
-# 分类配额：日漫 > 韩漫 > 18+ > 国漫
-REPO_QUOTA = [(CAT_JA, 80), (CAT_KO, 40), (CAT_NSFW, 60), (CAT_ZH, 20)]
 PROBE_SAMPLE = 2
 PROBE_TIMEOUT = 5
 PROBE_WORKERS = 24
@@ -23,6 +21,9 @@ CAT_JA = "日漫"
 CAT_KO = "韩漫"
 CAT_ZH = "国漫"
 CAT_NSFW = "18+"
+
+# 分类配额：日漫 > 韩漫 > 18+ > 国漫
+REPO_QUOTA = [(CAT_JA, 80), (CAT_KO, 40), (CAT_NSFW, 60), (CAT_ZH, 20)]
 
 
 def fetch_index():
