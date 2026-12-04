@@ -3,3 +3,5 @@ __pycache__/
 dist/
 apk/local.properties
 apk/app/src/main/assets/token.txt
+apk/app/src/main/assets/oss.txt
+tools/video-sub/config.json
