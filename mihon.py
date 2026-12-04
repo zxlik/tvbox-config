@@ -11,8 +11,10 @@ import build
 
 INDEX_URL = "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/index.json"
 
-# 自建仓库走 OSS（国内稳定）；Pages 作为备份镜像
-OSS_BASE = "https://whhold.oss-cn-beijing.aliyuncs.com/mihon/"
+# 自建仓库托管在 Pages（OSS 公网禁止分发 .apk）
+PAGES_BASE = "https://zxlik.github.io/tvbox-config/mihon/"
+# 兵怫签名指纹（我们转宿的是 Keiyoushi 的 APK，必须用他们的）
+KEYIOUSHI_FP = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
 
 # 自建仓库最多托管多少个扩展（APK 要下载托管，太多会拖慢构建）
 REPO_LIMIT = 200
@@ -85,6 +87,16 @@ def probe_sources(sources):
     return sum(res), len(res)
 
 
+def keiyoushi_fingerprint():
+    try:
+        d = json.loads(build.fetch(
+            "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/repo.json",
+            timeout=30, retries=1).decode("utf-8", "ignore"))
+        return (d.get("meta") or {}).get("signingKeyFingerprint") or KEYIOUSHI_FP
+    except Exception:
+        return KEYIOUSHI_FP
+
+
 def build_list():
     exts = fetch_index()
     out = []
@@ -142,12 +154,12 @@ def render_html(items, hosted=None):
         home_html = f"<a href='{html.escape(home)}' target='_blank' rel='noopener'>{html.escape(home)}</a>" if home else "—"
         apk_name = x["apk"].rsplit("/", 1)[-1]
         if x["pkg"] in hosted:
-            apk_url = f"{OSS_BASE}apk/{apk_name}"
+            apk_url = f"{PAGES_BASE}apk/{apk_name}"
             install = f"<a class='apk' href='{html.escape(apk_url)}' target='_blank' rel='noopener'>下载</a>"
         else:
             install = (f"<a class='apk proxy' href='{html.escape(x['apk'])}' target='_blank' rel='noopener'>"
                        f"下载·代理</a>") if x["apk"] else "—"
-        icon = (f"<img class='ic' src='{html.escape(OSS_BASE + 'icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
+        icon = (f"<img class='ic' src='{html.escape(PAGES_BASE + 'icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
                 if x["pkg"] in hosted else "")
         rows.append(
             "<tr class='row' data-cats='" + " ".join(x["cats"]) + "' data-alive='" +
@@ -223,7 +235,7 @@ def render_html(items, hosted=None):
   </table>
   <div class="box">
     <b>自建仓库（在 Mihon 里添加这一条地址）</b><br>
-    <code>{OSS_BASE}repo.json</code><br>
+    <code>{PAGES_BASE}repo.json</code><br>
     添加后 App 内即可浏览/一键装这份精选（约 {REPO_LIMIT} 个）。
   </div>
 <script>
@@ -335,7 +347,7 @@ def write_repo(items, outdir):
             "name": "zxlik 精选扩展",
             "shortName": "ZXL",
             "website": "https://zxlik.github.io/tvbox-config/",
-            "signingKeyFingerprint": "",
+            "signingKeyFingerprint": keiyoushi_fingerprint(),
         },
     }, ensure_ascii=False), encoding="utf-8")
     (outdir / "mihon" / "index.min.json").write_text(
