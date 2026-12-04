@@ -138,8 +138,12 @@ def render_html(items, base, hosted=None):
         home = src.get("homeUrl") or src.get("baseUrl") or ""
         home_html = f"<a href='{html.escape(home)}' target='_blank' rel='noopener'>{html.escape(home)}</a>" if home else "—"
         apk_name = x["apk"].rsplit("/", 1)[-1]
-        apk_url = f"{base}mihon/apk/{apk_name}" if x["pkg"] in hosted else x["apk"]
-        install = f"<a class='apk' href='{html.escape(apk_url)}' target='_blank' rel='noopener'>下载</a>" if apk_url else "—"
+        if x["pkg"] in hosted:
+            apk_url = f"{base}mihon/apk/{apk_name}"
+            install = f"<a class='apk' href='{html.escape(apk_url)}' target='_blank' rel='noopener'>下载</a>"
+        else:
+            install = (f"<a class='apk proxy' href='{html.escape(x['apk'])}' target='_blank' rel='noopener'>"
+                       f"下载·代理</a>") if x["apk"] else "—"
         icon = (f"<img class='ic' src='{html.escape(base + 'mihon/icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
                 if x["pkg"] in hosted else "")
         rows.append(
@@ -191,6 +195,7 @@ def render_html(items, base, hosted=None):
   .bad {{ color:#c0392b; font-weight:700; }}
   .unk {{ color:#999; font-weight:700; }}
   a.apk {{ color:#1a73e8; text-decoration:none; font-weight:700; }}
+  a.apk.proxy {{ color:#b26a00; }}
   .box {{ background:#fff; border-radius:12px; padding:12px 14px; margin-top:18px;
          box-shadow:0 1px 4px rgba(0,0,0,.08); font-size:14px; }}
   .box code {{ background:#f0f3f7; padding:2px 6px; border-radius:6px; word-break:break-all; }}
