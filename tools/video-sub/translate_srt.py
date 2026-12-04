@@ -74,7 +74,7 @@ def batch_prompt(items, i, batch, total):
     return (ctx + f"翻译第 {i+1}~{min(i+batch, total)} 行，共 {total} 行：\n" + lines)
 
 
-def translate_all(cfg, items, batch):
+def translate_all(cfg, items, batch, on_progress=None):
     total = len(items)
     results = {}
     for i in range(0, total, batch):
@@ -94,7 +94,9 @@ def translate_all(cfg, items, batch):
         else:
             for k in chunk:
                 results[k + 1] = items[k]["text"]  # 翻不了就保留原文
-        print(f"  {min(i+batch,total)}/{total}")
+        if on_progress:
+            on_progress(min(1.0, min(i + batch, total) / total),
+                        f"翻译 {min(i+batch,total)}/{total}")
     return results
 
 
@@ -107,6 +109,16 @@ def srt_time(t):
         s += 1
         ms = 0
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def write_srt(items, tr, out, bilingual=False):
+    lines = []
+    for n, s in enumerate(items, 1):
+        zh = tr.get(n, s["text"])
+        body = f"{zh}\n{s['text']}" if bilingual else zh
+        lines.append(f"{n}\n{srt_time(s['start'])} --> {srt_time(s['end'])}\n{body}\n")
+    Path(out).write_text("\n".join(lines), encoding="utf-8")
+    return out
 
 
 def main():
@@ -126,15 +138,11 @@ def main():
     seg = json.loads(Path(a.segments).read_text(encoding="utf-8"))
     items = [s for s in seg if s.get("text")]
     print(f"共 {len(items)} 句，开始翻译（{cfg['model']}）...")
-    tr = translate_all(cfg, items, a.batch)
+    tr = translate_all(cfg, items, a.batch,
+                       on_progress=lambda p, m: print(f"  {int(p*100)}% {m}"))
 
     out = Path(a.out) if a.out else Path(a.segments).with_suffix(".srt")
-    lines = []
-    for n, s in enumerate(items, 1):
-        zh = tr.get(n, s["text"])
-        body = f"{zh}\n{s['text']}" if a.bilingual else zh
-        lines.append(f"{n}\n{srt_time(s['start'])} --> {srt_time(s['end'])}\n{body}\n")
-    out.write_text("\n".join(lines), encoding="utf-8")
+    write_srt(items, tr, out, a.bilingual)
     print("完成 ->", out)
 
 
