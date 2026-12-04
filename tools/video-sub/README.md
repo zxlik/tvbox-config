@@ -6,6 +6,21 @@
 - 翻译：LLM 批量翻（便宜，可选通义千问 / DeepSeek）
 - 输出：`视频名.srt`，和视频放同一目录，PotPlayer / mpv / Kodi / Jellyfin / 电视盒子会自动加载
 
+## 两种用法
+
+### A. 小界面（推荐，有进度条）
+
+**双击 `字幕工具.py`**（或 `python 字幕工具.py`）→ 选文件 → 选语言/模型 → 点「开始转字幕」。
+有进度条、阶段提示和日志。
+
+### B. 命令行
+
+把视频拖到 `一键转字幕.bat` 上，或：
+```
+python asr.py 视频.mp4
+python translate_srt.py 视频.segments.json
+```
+
 ## 第一次准备（家里那台）
 
 1. 装 **ffmpeg**，并加到 PATH（`ffmpeg -version` 能跑就行）
@@ -38,7 +53,8 @@
 
 ## 文件
 
+- `字幕工具.py` —— **小界面版**（有进度条，推荐）
 - `asr.py` —— 提取音轨 + 转写（Segments JSON）
 - `translate_srt.py` —— 批量翻译 + 生成 SRT
-- `一键转字幕.bat` —— 拖视频上来一键跑
+- `一键转字幕.bat` —— 命令行一键跑
 - `config.example.json` —— 配置模板（`config.json` 不入库）
