@@ -47,6 +47,14 @@ jobs:
       - name: build
         run: python build.py
 
+      - name: sync mihon to OSS
+        env:
+          OSS_AK: ${{ secrets.OSS_AK }}
+          OSS_SK: ${{ secrets.OSS_SK }}
+        run: |
+          pip install oss2 -q
+          python tools/oss_upload_mihon.py || echo "OSS 同步失败（不阻断构建）"
+
       - name: check
         run: |
           test -s dist/config.json
