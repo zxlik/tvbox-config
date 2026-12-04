@@ -94,6 +94,7 @@ def build_list():
             "name": e.get("name") or "",
             "pkg": e.get("packageName") or "",
             "apk": apk,
+            "icon": res.get("iconUrl") or "",
             "version": e.get("versionName") or "",
             "code": e.get("versionCode") or 0,
             "lang": primary_lang(e),
@@ -116,7 +117,8 @@ def build_list():
     return out
 
 
-def render_html(items, base):
+def render_html(items, base, hosted=None):
+    hosted = hosted or {}
     total = len(items)
     alive = sum(1 for x in items if x.get("alive"))
     nsfw = sum(1 for x in items if x["nsfw"])
@@ -136,11 +138,14 @@ def render_html(items, base):
         home = src.get("homeUrl") or src.get("baseUrl") or ""
         home_html = f"<a href='{html.escape(home)}' target='_blank' rel='noopener'>{html.escape(home)}</a>" if home else "—"
         apk_name = x["apk"].rsplit("/", 1)[-1]
-        install = f"<a class='apk' href='{html.escape(x['apk'])}' target='_blank' rel='noopener'>下载</a>" if x["apk"] else "—"
+        apk_url = f"{base}mihon/apk/{apk_name}" if x["pkg"] in hosted else x["apk"]
+        install = f"<a class='apk' href='{html.escape(apk_url)}' target='_blank' rel='noopener'>下载</a>" if apk_url else "—"
+        icon = (f"<img class='ic' src='{html.escape(base + 'mihon/icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
+                if x["pkg"] in hosted else "")
         rows.append(
             "<tr class='row' data-cats='" + " ".join(x["cats"]) + "' data-alive='" +
             ("1" if x.get("alive") else ("0" if x.get("alive") is not None else "x")) + "'>"
-            f"<td class='name'>{html.escape(x['name'])}"
+            f"<td class='name'>{icon}{html.escape(x['name'])}"
             f"<div class='pkg'>{html.escape(x['pkg'])}</div></td>"
             f"<td>{tag}</td>"
             f"<td class='lang'>{html.escape(x['lang'])}</td>"
@@ -173,6 +178,7 @@ def render_html(items, base):
   th,td {{ padding:10px 8px; text-align:left; border-bottom:1px solid #eee; vertical-align:top; }}
   th {{ background:#f0f3f7; font-size:13px; color:#555; position:sticky; top:0; }}
   td.name {{ font-weight:700; min-width:150px; }}
+  td.name .ic {{ width:22px; height:22px; border-radius:5px; vertical-align:-6px; margin-right:6px; }}
   td .pkg {{ font-weight:400; font-size:11px; color:#999; word-break:break-all; }}
   td.home {{ font-size:12px; max-width:220px; word-break:break-all; }}
   td.home a {{ color:#1a73e8; text-decoration:none; }}
@@ -260,29 +266,44 @@ def write_repo(items, outdir):
             used.add(x["pkg"])
     apk_dir = outdir / "mihon" / "apk"
     apk_dir.mkdir(parents=True, exist_ok=True)
+    icon_dir = outdir / "mihon" / "icon"
+    icon_dir.mkdir(parents=True, exist_ok=True)
 
     def dl(x):
+        """下载 APK + 图标，返回 (apk文件名, 图标文件名)；APK 失败则返回 (None, None)。"""
         name = x["apk"].rsplit("/", 1)[-1]
         dest = apk_dir / name
         if not dest.exists() or dest.stat().st_size == 0:
             try:
-                data = build.fetch(x["apk"], timeout=60, retries=2)
-                dest.write_bytes(data)
+                dest.write_bytes(build.fetch(x["apk"], timeout=60, retries=2))
             except Exception:
-                return None
-        return name
+                return None, None
+        icon_name = None
+        if x.get("icon"):
+            ifdest = icon_dir / (x["pkg"] + ".png")
+            if not (ifdest.exists() and ifdest.stat().st_size > 0):
+                try:
+                    data = build.fetch(x["icon"], timeout=30, retries=1)
+                    if data[:8].startswith(b"\x89PNG") or data[:3] == b"\xff\xd8\xff":
+                        ifdest.write_bytes(data)
+                except Exception:
+                    data = b""
+            if ifdest.exists() and ifdest.stat().st_size > 0:
+                icon_name = ifdest.name
+        return name, icon_name
 
-    entries = []
+    entries, hosted = [], {}
     with ThreadPoolExecutor(max_workers=8) as ex:
         futs = {ex.submit(dl, x): x for x in picked}
         for f in futs:
             x = futs[f]
             try:
-                name = f.result()
+                name, icon_name = f.result()
             except Exception:
-                name = None
+                name, icon_name = None, None
             if not name:
                 continue
+            hosted[x["pkg"]] = name
             entries.append({
                 "name": x["name"],
                 "pkg": x["pkg"],
@@ -311,15 +332,15 @@ def write_repo(items, outdir):
     }, ensure_ascii=False), encoding="utf-8")
     (outdir / "mihon" / "index.min.json").write_text(
         json.dumps(entries, ensure_ascii=False), encoding="utf-8")
-    return len(entries)
+    return len(entries), hosted
 
 
 def run(outdir, base):
     items = build_list()
-    (outdir / "mihon.html").write_text(render_html(items, base), encoding="utf-8")
-    n = write_repo(items, outdir)
+    n, hosted = write_repo(items, outdir)
+    (outdir / "mihon.html").write_text(render_html(items, base, hosted), encoding="utf-8")
     print(f"[mihon] 清单 {len(items)} 个（在线 {sum(1 for x in items if x.get('alive'))}），"
-          f"自建仓库收录 {n} 个")
+          f"自建仓库收录 {n} 个，托管图标 {len(hosted)} 个")
 
 
 if __name__ == "__main__":
