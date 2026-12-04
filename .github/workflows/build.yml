@@ -19,6 +19,7 @@ on:
       - "discover.py"
       - "mihon.py"
       - "rank.py"
+      - "链接总览.md"
       - "voice-config.json"
       - "build.py"
 
