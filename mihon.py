@@ -6,6 +6,7 @@ import json
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from urllib.request import Request, urlopen
 
 import build
 
@@ -31,6 +32,17 @@ CAT_NSFW = "18+"
 # 分类配额：日漫 > 韩漫 > 18+ > 国漫
 REPO_QUOTA = [(CAT_JA, 80), (CAT_KO, 40), (CAT_NSFW, 60), (CAT_ZH, 20)]
 
+# 语言字段全是 all 时，用名字/域名猜分类（具体关键词在前，泛化在后）
+KO_KW = ["manhwa", "webtoon", "hanman", "kaver", "naver", "kakao", "lezhin",
+         "tapas", "bomtoon", "ridibooks", "toonkor", "toonlove", "manatoki",
+         "newtoki", "mangaju", "manhuaga", "korean", "mangaen", "manhwaga"]
+JA_KW = ["jmanga", "piccoma", "bookwalker", "ebookjapan", "alphapolis",
+         "comic-action", "bigcomics", "sunday", "champion", "morning",
+         "evening", "shonen", "shounen", "kodansha", "shueisha", "mangadex"]
+ZH_KW = ["manhua", "dongman", "guoman", "bilibili", "ac.qq", "kuaikan",
+         "u17", "yaoman", "mangatoon", "dajiaochong", "manhuaren", "copymanga",
+         "dmzj", "imanhua", "xmanhua", "ohmanhua", "guomanhua", "manhuajia"]
+
 
 def fetch_index():
     raw = build.fetch(INDEX_URL, timeout=90, retries=2)
@@ -52,6 +64,15 @@ def classify(e):
         cats.append(CAT_KO)
     if langs & {"zh", "zh-Hans", "zh-Hant"}:
         cats.append(CAT_ZH)
+    if not cats:  # 语言全是 all，用名字/域名猜
+        text = (str(e.get("name") or "") + " " + " ".join(
+            str(s.get("homeUrl") or "") for s in (e.get("sources") or []))).lower()
+        if any(k in text for k in KO_KW):
+            cats.append(CAT_KO)
+        elif any(k in text for k in ZH_KW):
+            cats.append(CAT_ZH)
+        elif any(k in text for k in JA_KW):
+            cats.append(CAT_JA)
     if cw == "CONTENT_WARNING_NSFW":
         cats.append(CAT_NSFW)
     return cats
@@ -65,9 +86,13 @@ def primary_lang(e):
 
 
 def probe_url(url):
+    """探活：要求源站返回真实页面（不是一片空白/错误页）。"""
     try:
-        ok, _ = build.probe_site({"api": url}, PROBE_TIMEOUT, 0)
-        return ok
+        req = Request(url, headers={
+            "User-Agent": build.UA, "Accept": "*/*", "Connection": "close"})
+        with urlopen(req, timeout=PROBE_TIMEOUT, context=build._PROBE_SSL) as resp:
+            body = resp.read(8192)
+        return len(body) >= 100
     except Exception:
         return False
 
