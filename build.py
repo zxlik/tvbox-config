@@ -93,6 +93,33 @@ def normalize_probe_url(url):
     return urlunsplit((parts.scheme, netloc, path, query, ""))
 
 
+def deep_check(url, timeout):
+    """HTTP 通了之后，再拉一次列表接口，确认真能取到数据（挡掉“站开着但搜不了”）。"""
+    sep = "&" if "?" in url else "?"
+    try:
+        req = Request(url + sep + "ac=list&limit=1",
+                      headers={"User-Agent": UA, "Accept": "*/*", "Connection": "close"})
+        with urlopen(req, timeout=timeout, context=_PROBE_SSL) as resp:
+            body = resp.read(64 * 1024)
+        text = body.decode("utf-8", "ignore").strip()
+        if not text:
+            return True, "HTTP ok（空响应）"
+        try:
+            d = json.loads(text)
+        except Exception:
+            return True, "HTTP ok（非 JSON）"
+        lst = d.get("list")
+        if isinstance(lst, list):
+            if lst:
+                return True, "可取列表"
+            total = str(d.get("total") or "0").strip()
+            if total not in ("", "0"):
+                return False, f"列表为空(total={total})"
+        return True, "HTTP ok"
+    except Exception:
+        return True, "HTTP ok"
+
+
 def probe_site(site, timeout, retries):
     """探测单个源是否可用。返回 (是否存活, 原因)。"""
     api = site.get("api")
@@ -107,7 +134,7 @@ def probe_site(site, timeout, retries):
             with urlopen(req, timeout=timeout, context=_PROBE_SSL) as resp:
                 status = resp.getcode()
                 if status < 400:
-                    return True, f"HTTP {status}"
+                    return deep_check(url, timeout)
                 last = f"HTTP {status}"
                 if status in (403, 429):
                     return True, f"HTTP {status}（反爬，保留）"
