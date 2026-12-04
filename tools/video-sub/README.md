@@ -23,16 +23,13 @@ python translate_srt.py 视频.segments.json
 
 ## 第一次准备（家里那台）
 
-1. 装 **ffmpeg**，并加到 PATH（`ffmpeg -version` 能跑就行）
-2. 装 Python 依赖：
-   ```
-   pip install -r requirements.txt
-   ```
-3. 建配置文件（放你的翻译 API key）：
-   ```
-   copy config.example.json config.json
-   ```
-   然后编辑 `config.json` 填 key。
+**双击 `0_装环境.bat`** —— 它会自动检查/安装 Python、ffmpeg、pip 依赖，并生成 config.json。
+
+装完后：
+1. 用记事本编辑 `config.json`，填上翻译 key
+2. 双击 `字幕工具.py` 开始用
+
+（如果 `0_装环境.bat` 自动装 Python/ffmpeg 失败，看它里面的提示手动装即可。）
 
 ## 用法
 
