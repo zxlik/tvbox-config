@@ -11,6 +11,9 @@ import build
 
 INDEX_URL = "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/index.json"
 
+# 自建仓库走 OSS（国内稳定）；Pages 作为备份镜像
+OSS_BASE = "https://whhold.oss-cn-beijing.aliyuncs.com/mihon/"
+
 # 自建仓库最多托管多少个扩展（APK 要下载托管，太多会拖慢构建）
 REPO_LIMIT = 200
 PROBE_SAMPLE = 2
@@ -117,7 +120,7 @@ def build_list():
     return out
 
 
-def render_html(items, base, hosted=None):
+def render_html(items, hosted=None):
     hosted = hosted or {}
     total = len(items)
     alive = sum(1 for x in items if x.get("alive"))
@@ -139,12 +142,12 @@ def render_html(items, base, hosted=None):
         home_html = f"<a href='{html.escape(home)}' target='_blank' rel='noopener'>{html.escape(home)}</a>" if home else "—"
         apk_name = x["apk"].rsplit("/", 1)[-1]
         if x["pkg"] in hosted:
-            apk_url = f"{base}mihon/apk/{apk_name}"
+            apk_url = f"{OSS_BASE}apk/{apk_name}"
             install = f"<a class='apk' href='{html.escape(apk_url)}' target='_blank' rel='noopener'>下载</a>"
         else:
             install = (f"<a class='apk proxy' href='{html.escape(x['apk'])}' target='_blank' rel='noopener'>"
                        f"下载·代理</a>") if x["apk"] else "—"
-        icon = (f"<img class='ic' src='{html.escape(base + 'mihon/icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
+        icon = (f"<img class='ic' src='{html.escape(OSS_BASE + 'icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
                 if x["pkg"] in hosted else "")
         rows.append(
             "<tr class='row' data-cats='" + " ".join(x["cats"]) + "' data-alive='" +
@@ -220,7 +223,7 @@ def render_html(items, base, hosted=None):
   </table>
   <div class="box">
     <b>自建仓库（在 Mihon 里添加这一条地址）</b><br>
-    <code>{base}mihon/repo.json</code><br>
+    <code>{OSS_BASE}repo.json</code><br>
     添加后 App 内即可浏览/一键装这份精选（约 {REPO_LIMIT} 个）。
   </div>
 <script>
@@ -340,10 +343,10 @@ def write_repo(items, outdir):
     return len(entries), hosted
 
 
-def run(outdir, base):
+def run(outdir, base=None):
     items = build_list()
     n, hosted = write_repo(items, outdir)
-    (outdir / "mihon.html").write_text(render_html(items, base, hosted), encoding="utf-8")
+    (outdir / "mihon.html").write_text(render_html(items, hosted), encoding="utf-8")
     print(f"[mihon] 清单 {len(items)} 个（在线 {sum(1 for x in items if x.get('alive'))}），"
           f"自建仓库收录 {n} 个，托管图标 {len(hosted)} 个")
 
