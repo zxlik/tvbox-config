@@ -11,8 +11,9 @@ import build
 
 INDEX_URL = "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/index.json"
 
-# 自建仓库托管在 Pages（OSS 公网禁止分发 .apk）
+# APK 托管在 Pages（OSS 公网禁止分发 .apk）；图标放 OSS（国内稳）
 PAGES_BASE = "https://zxlik.github.io/tvbox-config/mihon/"
+OSS_ICON_BASE = "https://whhold.oss-cn-beijing.aliyuncs.com/mihon/icon/"
 # 兵怫签名指纹（我们转宿的是 Keiyoushi 的 APK，必须用他们的）
 KEYIOUSHI_FP = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
 
@@ -115,6 +116,7 @@ def build_list():
             "lang": primary_lang(e),
             "cats": cats,
             "nsfw": 1 if (e.get("contentWarning") or "") == "CONTENT_WARNING_NSFW" else 0,
+            "cw": e.get("contentWarning") or "CONTENT_WARNING_SAFE",
             "sources": srcs[:4],
         })
     # 探活
@@ -159,7 +161,7 @@ def render_html(items, hosted=None):
         else:
             install = (f"<a class='apk proxy' href='{html.escape(x['apk'])}' target='_blank' rel='noopener'>"
                        f"下载·代理</a>") if x["apk"] else "—"
-        icon = (f"<img class='ic' src='{html.escape(PAGES_BASE + 'icon/' + x['pkg'] + '.png')}' loading='lazy' alt=''>"
+        icon = (f"<img class='ic' src='{html.escape(OSS_ICON_BASE + x['pkg'] + '.png')}' loading='lazy' alt=''>"
                 if x["pkg"] in hosted else "")
         rows.append(
             "<tr class='row' data-cats='" + " ".join(x["cats"]) + "' data-alive='" +
@@ -326,32 +328,45 @@ def write_repo(items, outdir):
             hosted[x["pkg"]] = name
             entries.append({
                 "name": x["name"],
-                "pkg": x["pkg"],
-                "apk": name,
-                "lang": x["lang"],
-                "code": int(x["code"] or 0),
-                "version": x["version"],
-                "nsfw": x["nsfw"],
+                "packageName": x["pkg"],
+                "resources": {
+                    "apkUrl": PAGES_BASE + "apk/" + name,
+                    "iconUrl": OSS_ICON_BASE + x["pkg"] + ".png",
+                },
+                "extensionLib": (x["version"].rsplit(".", 1)[0] if x["version"] else "1.0"),
+                "versionCode": int(x["code"] or 0),
+                "versionName": x["version"],
+                "contentWarning": x["cw"],
                 "sources": [
                     {"id": int(s.get("id") or 0),
-                     "lang": str(s.get("language") or "all"),
                      "name": s.get("name") or x["name"],
-                     "baseUrl": s.get("homeUrl") or ""}
+                     "language": str(s.get("language") or "all"),
+                     "homeUrl": s.get("homeUrl") or ""}
                     for s in (x["sources"] or [])[:4]
                 ],
             })
 
+    fp = keiyoushi_fingerprint()
+    # v2 仓库：图标/APK 用绝对地址（图标走 OSS，APK 走 Pages）
+    store = {
+        "name": "zxlik 精选扩展",
+        "badgeLabel": "ZXL",
+        "signingKey": fp,
+        "contact": {"website": "https://zxlik.github.io/tvbox-config/", "discord": None},
+        "iconUrl": None,
+        "extensionList": {"extensions": entries},
+    }
+    (outdir / "mihon" / "store.json").write_text(
+        json.dumps(store, ensure_ascii=False), encoding="utf-8")
     (outdir / "mihon" / "repo.json").write_text(json.dumps({
-        "index_v2": None,
+        "index_v2": PAGES_BASE + "store.json",
         "meta": {
             "name": "zxlik 精选扩展",
             "shortName": "ZXL",
             "website": "https://zxlik.github.io/tvbox-config/",
-            "signingKeyFingerprint": keiyoushi_fingerprint(),
+            "signingKeyFingerprint": fp,
         },
     }, ensure_ascii=False), encoding="utf-8")
-    (outdir / "mihon" / "index.min.json").write_text(
-        json.dumps(entries, ensure_ascii=False), encoding="utf-8")
     return len(entries), hosted
 
 
