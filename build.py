@@ -734,6 +734,80 @@ def merge_raw(raw_g, raw_a):
     }
 
 
+def _link_inline(t):
+    from html import escape as esc
+    t = esc(t)
+    stash = []
+
+    def _stash(m):
+        stash.append((m.group(1), m.group(2)))
+        return f"\x00{len(stash) - 1}\x00"
+
+    t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _stash, t)
+
+    def _bare(m):
+        raw = m.group(0)
+        url = raw.rstrip(".,;，。、)")
+        tail = raw[len(url):]
+        return (f"<a href='{url}' target='_blank' rel='noopener'>{url}</a>" + tail)
+
+    t = re.sub(r"https?://[^\s\x00]+", _bare, t)
+
+    def _restore(m):
+        txt, url = stash[int(m.group(1))]
+        return f"<a href='{url}' target='_blank' rel='noopener'>{txt}</a>"
+
+    t = re.sub(r"\x00(\d+)\x00", _restore, t)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    return t
+
+
+def render_links(md):
+    """把 链接总览.md 转成网页（单源，仓库和 Pages 都能看）。"""
+    body, in_list = [], False
+
+    def close():
+        nonlocal in_list
+        if in_list:
+            body.append("</ul>")
+            in_list = False
+
+    for raw in md.splitlines():
+        s = raw.rstrip()
+        if not s.strip():
+            close()
+            continue
+        if s.startswith("# "):
+            close(); body.append(f"<h1>{_link_inline(s[2:])}</h1>")
+        elif s.startswith("## "):
+            close(); body.append(f"<h2>{_link_inline(s[3:])}</h2>")
+        elif s.startswith("### "):
+            close(); body.append(f"<h3>{_link_inline(s[4:])}</h3>")
+        elif s.startswith("> "):
+            close(); body.append(f"<p class='q'>{_link_inline(s[2:])}</p>")
+        elif s.startswith("- "):
+            if not in_list:
+                body.append("<ul>"); in_list = True
+            body.append(f"<li>{_link_inline(s[2:])}</li>")
+        else:
+            close(); body.append(f"<p>{_link_inline(s)}</p>")
+    close()
+    css = """body{margin:0;padding:24px;background:#f4f6f8;color:#111;
+      font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:900px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:24px 0 8px}
+p{margin:6px 0;line-height:1.7}
+.q{color:#666;font-size:14px}
+ul{margin:6px 0;padding-left:22px}
+li{margin:5px 0;line-height:1.7}
+a{color:#1a73e8;word-break:break-all}
+code{background:#eef1f4;padding:1px 5px;border-radius:5px}"""
+    return ("<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>链接总览</title><style>" + css + "</style></head><body>"
+            + "\n".join(body) + "</body></html>")
+
+
 def main() -> int:
     general = load_upstreams(UPSTREAMS_FILE)
     adult = load_upstreams(UPSTREAMS_ADULT_FILE)
@@ -877,6 +951,14 @@ def main() -> int:
         mihon.run(DIST, "https://zxlik.github.io/tvbox-config/")
     except Exception as exc:
         log(f"[mihon] 生成失败: {exc}")
+
+    # 链接总览网页（从 链接总览.md 生成）
+    try:
+        md = (ROOT / "链接总览.md").read_text(encoding="utf-8")
+        (DIST / "links.html").write_text(render_links(md), encoding="utf-8")
+        log("[links] 已生成 links.html")
+    except Exception as exc:
+        log(f"[links] 生成失败: {exc}")
 
     # 首页源：把采集站列表内嵌进 home.js 再发布（减少 App 运行时的网络请求）
     cms = build_cms_list(sites_g, common, profiles)
