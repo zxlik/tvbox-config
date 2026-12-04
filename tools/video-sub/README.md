@@ -21,6 +21,14 @@ python asr.py 视频.mp4
 python translate_srt.py 视频.segments.json
 ```
 
+## 没有 git 怎么拿
+
+直接下打包好的 zip（解压后就是 `video-sub` 文件夹）：
+
+**https://whhold.oss-cn-beijing.aliyuncs.com/tools/video-sub.zip**
+
+解压后双击 `0_装环境.bat` → 填 `config.json` → 双击 `字幕工具.py`。
+
 ## 第一次准备（家里那台）
 
 **双击 `0_装环境.bat`** —— 它会自动检查/安装 Python、ffmpeg、pip 依赖，并生成 config.json。
