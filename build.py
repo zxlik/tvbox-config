@@ -960,6 +960,22 @@ def main() -> int:
     except Exception as exc:
         log(f"[links] 生成失败: {exc}")
 
+    # 发布安装包（apk/ 目录里的都放到 Pages 让人下）
+    try:
+        import shutil
+        src_apk = ROOT / "apk"
+        if src_apk.is_dir():
+            dst_apk = DIST / "apk"
+            dst_apk.mkdir(parents=True, exist_ok=True)
+            n = 0
+            for f in src_apk.glob("*.apk"):
+                shutil.copy2(f, dst_apk / f.name)
+                n += 1
+            if n:
+                log(f"[apk] 已发布 {n} 个安装包到 Pages")
+    except Exception as exc:
+        log(f"[apk] 发布失败: {exc}")
+
     # 首页源：把采集站列表内嵌进 home.js 再发布（减少 App 运行时的网络请求）
     cms = build_cms_list(sites_g, common, profiles)
     src = ROOT / "home.js"
