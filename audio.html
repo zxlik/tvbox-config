@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>听吧 · 界面设计稿</title>
+<style>
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  body { margin:0; padding:32px 20px; background:#f3efe9;
+         font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#2b2320; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:#8a7f76; font-size:14px; margin-bottom:26px; }
+  .row { display:flex; gap:26px; flex-wrap:wrap; align-items:flex-start; }
+  .phone { width:330px; background:#fff; border-radius:38px; padding:14px;
+           box-shadow:0 18px 50px rgba(60,40,20,.18); border:1px solid #e6ded4; }
+  .screen { background:#faf6f1; border-radius:26px; overflow:hidden; height:640px;
+            display:flex; flex-direction:column; }
+  .cap { text-align:center; font-size:13px; color:#8a7f76; margin-top:10px; }
+  /* 状态栏 */
+  .status { display:flex; justify-content:space-between; padding:12px 18px 6px;
+            font-size:13px; color:#8a7f76; }
+  /* 头部 */
+  .head { padding:14px 20px 10px; }
+  .head .hi { font-size:15px; color:#8a7f76; }
+  .head .t { font-size:26px; font-weight:700; letter-spacing:.5px; }
+  /* 继续听 */
+  .resume { margin:8px 16px 0; background:linear-gradient(135deg,#b23a2f,#8f2b23);
+            border-radius:22px; padding:16px; color:#fff; display:flex; gap:14px;
+            box-shadow:0 8px 20px rgba(150,50,40,.25); }
+  .resume img { width:74px; height:74px; border-radius:14px; object-fit:cover;
+                background:#e8d9c8; }
+  .resume .n { font-size:19px; font-weight:700; margin-bottom:4px; }
+  .resume .p { font-size:13px; opacity:.85; }
+  .resume .bar { height:5px; background:rgba(255,255,255,.3); border-radius:3px;
+                 margin:10px 0 12px; }
+  .resume .bar i { display:block; height:100%; width:62%; background:#fff; border-radius:3px; }
+  .btn-big { background:#fff; color:#8f2b23; border:0; border-radius:14px;
+             padding:11px 18px; font-size:16px; font-weight:700; }
+  /* 推荐 */
+  .sec { padding:20px 18px 4px; font-size:18px; font-weight:700; }
+  .sec span { font-size:13px; color:#a08f82; font-weight:400; margin-left:8px; }
+  .cards { display:flex; gap:12px; overflow:hidden; padding:12px 16px 4px; }
+  .card { flex:0 0 132px; background:#fff; border-radius:18px; overflow:hidden;
+          box-shadow:0 6px 16px rgba(60,40,20,.08); }
+  .card img { width:132px; height:110px; object-fit:cover; background:#ece2d5; display:block; }
+  .card .cn { font-size:15px; font-weight:700; padding:9px 10px 3px; }
+  .card .cs { font-size:11.5px; color:#94867b; padding:0 10px 11px; line-height:1.45; }
+  /* 分类 */
+  .cats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; padding:14px 16px; }
+  .cat { background:#fff; border-radius:18px; padding:16px 10px; text-align:center;
+         box-shadow:0 4px 12px rgba(60,40,20,.06); }
+  .cat .ic { font-size:26px; }
+  .cat .cn { font-size:15px; font-weight:700; margin-top:6px; }
+  .cat .cc { font-size:11px; color:#a08f82; margin-top:2px; }
+  /* 底部语音 */
+  .voice { margin:auto 16px 16px; background:#2b2320; color:#fff; border-radius:20px;
+           padding:16px; display:flex; align-items:center; gap:12px; }
+  .voice .m { width:40px; height:40px; border-radius:50%; background:#b23a2f;
+              display:flex; align-items:center; justify-content:center; font-size:19px; }
+  .voice .vt { font-size:16px; font-weight:600; }
+  .voice .vs { font-size:12px; opacity:.7; margin-top:2px; }
+  /* 详情页 */
+  .topbar { display:flex; align-items:center; gap:10px; padding:12px 16px; }
+  .topbar .back { width:36px; height:36px; border-radius:50%; background:#fff;
+                  display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .hero { margin:2px 16px 0; border-radius:20px; overflow:hidden; position:relative;
+          background:#e7dccb; height:190px; }
+  .hero .meta { position:absolute; left:0; right:0; bottom:0; padding:16px;
+                background:linear-gradient(transparent,rgba(0,0,0,.65)); color:#fff; }
+  .hero .hn { font-size:22px; font-weight:700; }
+  .hero .ha { font-size:13px; opacity:.9; margin-top:3px; }
+  .list { padding:10px 16px; overflow:hidden; }
+  .ep { display:flex; align-items:center; gap:12px; background:#fff; border-radius:14px;
+        padding:13px 14px; margin-bottom:9px; box-shadow:0 3px 9px rgba(60,40,20,.05); }
+  .ep .no { font-size:15px; font-weight:700; color:#b23a2f; width:34px; }
+  .ep .et { font-size:16px; flex:1; }
+  .ep .ed { font-size:12px; color:#a08f82; }
+  /* 播放页 */
+  .player { background:linear-gradient(160deg,#2b2320,#4a322a); color:#fff;
+            flex:1; display:flex; flex-direction:column; padding:22px; }
+  .pimg { width:190px; height:190px; border-radius:24px; margin:8px auto 20px;
+          background:#e8d9c8; box-shadow:0 16px 40px rgba(0,0,0,.35); }
+  .pn { font-size:23px; font-weight:700; text-align:center; }
+  .pa { font-size:14px; opacity:.75; text-align:center; margin-top:5px; }
+  .prog { margin:22px 4px 0; }
+  .prog .time { display:flex; justify-content:space-between; font-size:12px; opacity:.8; }
+  .prog .tr { height:6px; background:rgba(255,255,255,.25); border-radius:3px; margin-top:7px; }
+  .prog .tr i { display:block; width:42%; height:100%; background:#fff; border-radius:3px; }
+  .ctrl { display:flex; align-items:center; justify-content:center; gap:22px; margin-top:24px; }
+  .c { border:0; border-radius:50%; background:rgba(255,255,255,.14); color:#fff;
+       width:56px; height:56px; font-size:22px; }
+  .c.main { width:76px; height:76px; background:#fff; color:#8f2b23; font-size:30px; }
+  .ptip { text-align:center; font-size:13px; opacity:.8; margin-top:18px; }
+</style>
+</head>
+<body>
+  <h1>听吧 · 老人听书/戏曲</h1>
+  <div class="sub">设计稿 · 三个界面（首页 / 详情 / 播放）—— 大字、大按钮、暖色、无广告</div>
+  <div class="row">
+
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>08:30</span><span>📶 🔋</span></div>
+        <div class="head"><div class="hi">早上好，爸</div><div class="t">今天听点什么？</div></div>
+        <div class="resume">
+          <img src="" alt="">
+          <div style="flex:1">
+            <div class="n">单田芳 · 三国演义</div>
+            <div class="p">听到第 128 回 · 还剩 12 分钟</div>
+            <div class="bar"><i></i></div>
+            <button class="btn-big">▶ 继续听</button>
+          </div>
+        </div>
+        <div class="sec">今天给您选好的<span>按您的口味</span></div>
+        <div class="cards">
+          <div class="card"><img src=""><div class="cn">郭德纲相声</div><div class="cs">热闹，吃早饭听正好</div></div>
+          <div class="card"><img src=""><div class="cn">越剧 · 红楼梦</div><div class="cs">您爱听的那几段</div></div>
+          <div class="card"><img src=""><div class="cn">刘宝瑞单口</div><div class="cs">一段够乐一下午</div></div>
+        </div>
+        <div class="cats">
+          <div class="cat"><div class="ic">📖</div><div class="cn">评书</div><div class="cc">328 部</div></div>
+          <div class="cat"><div class="ic">🎭</div><div class="cn">戏曲</div><div class="cc">156 部</div></div>
+          <div class="cat"><div class="ic">😄</div><div class="cn">相声</div><div class="cc">204 部</div></div>
+          <div class="cat"><div class="ic">🎙️</div><div class="cn">广播剧</div><div class="cc">89 部</div></div>
+          <div class="cat"><div class="ic">📻</div><div class="cn">老歌</div><div class="cc">57 部</div></div>
+          <div class="cat"><div class="ic">🗂️</div><div class="cn">全部</div><div class="cc">我的书架</div></div>
+        </div>
+        <div class="voice"><div class="m">🎤</div>
+          <div><div class="vt">按住说话</div><div class="vs">说“放单田芳的三国”就行</div></div>
+        </div>
+      </div></div>
+      <div class="cap">① 首页（推荐 + 分类 + 语音）</div>
+    </div>
+
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>08:32</span><span>📶 🔋</span></div>
+        <div class="topbar"><div class="back">←</div><div style="font-size:18px;font-weight:700">三国演义</div></div>
+        <div class="hero"><div class="meta">
+          <div class="hn">三国演义 · 单田芳</div>
+          <div class="ha">共 128 回 · 评书 · 已更新完</div>
+        </div></div>
+        <div style="padding:14px 16px 0; display:flex; gap:10px;">
+          <button class="btn-big" style="background:#b23a2f;color:#fff;flex:1">▶ 播放全部</button>
+          <button class="btn-big" style="background:#efe7dd;color:#8f2b23">☆ 收藏</button>
+        </div>
+        <div class="list">
+          <div class="ep"><div class="no">128</div><div class="et">纵横归一统<div class="ed">32:14</div></div><div>▶</div></div>
+          <div class="ep"><div class="no">127</div><div class="et">三分归晋<div class="ed">29:48</div></div><div>▶</div></div>
+          <div class="ep"><div class="no">126</div><div class="et">邓艾灭蜀<div class="ed">30:02</div></div><div>▶</div></div>
+          <div class="ep"><div class="no">125</div><div class="et">姜维诈降<div class="ed">28:37</div></div><div>▶</div></div>
+          <div class="ep"><div class="no">124</div><div class="et">钟会伐蜀<div class="ed">31:15</div></div><div>▶</div></div>
+        </div>
+      </div></div>
+      <div class="cap">② 详情（回目列表）</div>
+    </div>
+
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="player">
+          <div class="topbar" style="padding:0 0 4px"><div class="back" style="background:rgba(255,255,255,.14);color:#fff">←</div>
+            <div style="font-size:15px;opacity:.85">正在播放</div></div>
+          <div class="pimg"></div>
+          <div class="pn">第 128 回 · 纵横归一统</div>
+          <div class="pa">单田芳 · 三国演义</div>
+          <div class="prog"><div class="time"><span>12:03</span><span>32:14</span></div>
+            <div class="tr"><i></i></div></div>
+          <div class="ctrl">
+            <button class="c">⏮</button><button class="c main">⏸</button><button class="c">⏭</button>
+          </div>
+          <div class="ptip">退出再进来，还从这儿接着听</div>
+        </div>
+      </div></div>
+      <div class="cap">③ 播放（大字大按钮 · 断点续播）</div>
+    </div>
+
+  </div>
+</body>
+</html>
