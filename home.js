@@ -253,3 +253,5 @@ export default class ClassicSpider extends Spider {
 // apk
 
 // iptv
+
+// iptv2
