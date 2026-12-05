@@ -14,6 +14,14 @@ CAT_RULES = [
              "粤剧", "沪剧", "锡剧", "梆子", "晋剧", "二人台", "秧歌戏", "茶戏", "庐剧",
              "歌仔戏", "高甲戏", "莆仙戏", "潮剧", "滇剧", "黔剧", "淮剧", "扬剧", "越调",
              "河南台戏曲", "梨园春"]),
+    ("日本", ["nhk", "ntv", "日テレ", "テレビ", "tbs", "フジ", "富士", "朝日",
+             "東京", "tokyo mx", "放送", "読売", "animax", "at-x", "bs11", "bs日",
+             "bs朝日", "bs-tbs", "bs富士", "bsプレミアム", "時代劇", "ドラマ", "忍者",
+             "日本"]),
+    ("韩国", ["kbs", "mbc", "sbs", "tvn", "jtbc", "ocn", "tooniverse", "韩国",
+             "朝鲜", "한국", "채널"]),
+    ("动画", ["animax", "at-x", "bs11", "tooniverse", "cartoon", "nickelodeon",
+             "disney", "少儿", "动画", "卡酷", "金鹰", "哈哈", "炫动"]),
     ("央视", ["cctv", "央视频", "中国中央电视台"]),
     ("卫视", ["卫视", "湖南", "东方", "浙江卫视", "江苏", "北京卫视", "广东卫视", "深圳卫视",
              "山东卫视", "天津卫视", "安徽卫视", "江西卫视", "四川卫视", "重庆卫视", "云南卫视",
@@ -32,16 +40,11 @@ CAT_RULES = [
              "国家地理", "探索", "discovery", "动物星球", "tvn", "ocn", "hbo asia", "axn",
              "animax", "nick", "disney", "bbc earth", "cnbc", "bloomberg", "euronews"]),
     ("付费", ["hbo", "showtime", "starz", "cinemax", "sky cinema", "amc", "fox movie",
-             "tvn movies", "卫视卡式", "CHC", "电影"]),
+             "tvn movies", "卫视卡式", "chc", "电影"]),
     ("广播音乐", ["音乐", "广播", "电台", "之声", "fm", "am", "radio", "kpop", "mtv"]),
     ("4K", ["4k", "8k", "超高清"]),
     ("其他", []),
 ]
-
-FAMILY_CATS = {"央视", "卫视", "地方", "戏曲"}
-
-EPG_URL = "http://epg.112114.xyz/?ch={name}&date={date}"
-
 
 def parse_extinf(ln):
     attrs = dict(re.findall(r'([a-zA-Z-]+)="([^"]*)"', ln))
@@ -141,12 +144,10 @@ def render(chans, cats=None):
 
 def run(outdir):
     chans, n_url, n_ok = collect()
-    fam = render(chans, FAMILY_CATS)
     me = render(chans)
-    (outdir / "iptv-family.m3u").write_text(fam, encoding="utf-8")
     (outdir / "iptv-self.m3u").write_text(me, encoding="utf-8")
     print(f"[iptv] 源 {n_url} 个（成功 {n_ok}）→ 频道 {len(chans)}；"
-          f"家人版 {fam.count('#EXTINF')}，自己版 {me.count('#EXTINF')}")
+          f"自己版 {me.count('#EXTINF')}")
 
 
 if __name__ == "__main__":
