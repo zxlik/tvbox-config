@@ -960,6 +960,16 @@ def main() -> int:
     except Exception as exc:
         log(f"[links] 生成失败: {exc}")
 
+    # 设计稿等单页直接发布
+    try:
+        for name in ("audio.html",):
+            s = ROOT / name
+            if s.exists():
+                (DIST / name).write_bytes(s.read_bytes())
+                log(f"[page] 已发布 {name}")
+    except Exception as exc:
+        log(f"[page] 发布失败: {exc}")
+
     # 直播源聚合（家人版 / 自己版）
     try:
         import iptv
