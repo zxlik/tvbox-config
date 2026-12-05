@@ -960,6 +960,13 @@ def main() -> int:
     except Exception as exc:
         log(f"[links] 生成失败: {exc}")
 
+    # 直播源聚合（家人版 / 自己版）
+    try:
+        import iptv
+        iptv.run(DIST)
+    except Exception as exc:
+        log(f"[iptv] 生成失败: {exc}")
+
     # 发布安装包（apk/ 目录里的都放到 Pages 让人下）
     try:
         import shutil
