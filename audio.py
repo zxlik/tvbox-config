@@ -5,6 +5,7 @@ import json
 import random
 import re
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -31,6 +32,25 @@ def pick_daily(slots, day):
             "keywords": kws,
         })
     return out
+
+
+def fetch_cover(keyword):
+    """去 B 站搜一下，拿第一条的封面（拿不到就空）。"""
+    try:
+        q = urllib.parse.urlencode({
+            'search_type': 'video', 'keyword': keyword,
+            'page': 1, 'page_size': 10, 'platform': 'pc',
+        })
+        url = "https://api.bilibili.com/x/web-interface/search/type?" + q
+        raw = build.fetch(url, timeout=15, retries=2).decode("utf-8", "ignore")
+        d = json.loads(raw)
+        for it in (d.get("data", {}) or {}).get("result") or []:
+            pic = str(it.get("pic") or "").strip()
+            if pic:
+                return "https:" + pic if pic.startswith("//") else pic
+    except Exception:
+        pass
+    return ""
 
 
 def qwen_line(prompt, key):
@@ -73,9 +93,18 @@ def run(outdir):
     day = int(time.strftime("%Y%m%d", time.localtime()))
     daily = pick_daily(cfg.get("slots") or [], day)
     daily = enrich(daily)
+    home = []
+    for it in (cfg.get("home", {}).get("items") or []):
+        it = dict(it)
+        it["pic"] = fetch_cover(it.get("keyword", ""))
+        home.append(it)
+        time.sleep(0.6)
+    for s in daily:
+        s["pic"] = fetch_cover(s.get("keyword", ""))
+        time.sleep(0.6)
     data = {
         "time": time.strftime("%Y-%m-%d %H:%M", time.localtime()),
-        "home": cfg.get("home", {}).get("items", []),
+        "home": home,
         "slots": daily,
     }
     (outdir / "audio-recommend.json").write_text(
