@@ -960,6 +960,13 @@ def main() -> int:
     except Exception as exc:
         log(f"[links] 生成失败: {exc}")
 
+    # 听书推荐
+    try:
+        import audio
+        audio.run(DIST)
+    except Exception as exc:
+        log(f"[audio] 生成失败: {exc}")
+
     # 设计稿等单页直接发布
     try:
         for name in ("audio.html",):
