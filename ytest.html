@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>源测速（在你自己的网络下测）</title>
+<style>
+  body{margin:0;padding:20px;background:#f4f6f8;color:#111;
+       font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#666;font-size:14px;margin-bottom:14px;line-height:1.6}
+  .bar{height:8px;background:#e3e8ee;border-radius:4px;overflow:hidden;margin:10px 0}
+  .bar i{display:block;height:100%;width:0;background:#1a73e8;transition:width .2s}
+  .stat{font-size:15px;margin:8px 0 14px}
+  .stat b{color:#1a73e8}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;
+        box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:14px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #eee}
+  th{background:#f0f3f7;font-size:13px;color:#555}
+  .ok{color:#2e7d32;font-weight:700}
+  .bad{color:#c0392b;font-weight:700}
+  .slow{color:#b26a00;font-weight:700}
+  .url{font-size:12px;color:#999;word-break:break-all}
+  .note{background:#fff;border-radius:12px;padding:14px 16px;margin-top:16px;font-size:14px;
+        line-height:1.7;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  button{padding:9px 16px;border:0;border-radius:10px;background:#1a73e8;color:#fff;
+         font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+  <h1>源测速</h1>
+  <div class="sub">
+    这个页面在<b>你自己的网络</b>下打开，逐个测你的播放源能不能直连。<br>
+    用来判断：哪些源不用 VPN 就能用、哪些被墙了。
+  </div>
+  <button onclick="start()">开始测</button>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="stat" id="stat">还没开始</div>
+  <table>
+    <tr><th>源</th><th>结果</th><th>延迟</th></tr>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="note" id="note" style="display:none"></div>
+
+<script>
+const CFG = 'https://zxlik.github.io/tvbox-config/config.self.json';
+let sites = [];
+
+async function load(){
+  const r = await fetch(CFG);
+  const d = await r.json();
+  sites = (d.sites||[]).filter(s => (s.api||'').startsWith('http'))
+                 .map(s => ({name:s.name, api:s.api}));
+}
+
+async function test(url){
+  const t0 = performance.now();
+  try{
+    await fetch(url, {mode:'no-cors', cache:'no-store', signal:AbortSignal.timeout(9000)});
+    return {ok:true, ms:Math.round(performance.now()-t0)};
+  }catch(e){
+    return {ok:false, ms:Math.round(performance.now()-t0), err:String(e).slice(0,60)};
+  }
+}
+
+async function start(){
+  document.getElementById('stat').textContent = '加载配置…';
+  await load();
+  const rows = document.getElementById('rows');
+  rows.innerHTML = '';
+  let ok=0, bad=0;
+  const bar = document.getElementById('bar');
+  for(let i=0;i<sites.length;i++){
+    const s = sites[i];
+    const r = await test(s.api);
+    if(r.ok) ok++; else bad++;
+    const tr = document.createElement('tr');
+    const cls = !r.ok ? 'bad' : (r.ms>3000 ? 'slow' : 'ok');
+    const txt = !r.ok ? '连不上' : (r.ms>3000 ? '很慢' : '可用');
+    tr.innerHTML = '<td>'+esc(s.name)+'<div class="url">'+esc(s.api)+'</div></td>'
+                 + '<td class="'+cls+'">'+txt+'</td><td>'+r.ms+'ms</td>';
+    rows.appendChild(tr);
+    bar.style.width = Math.round((i+1)/sites.length*100)+'%';
+    document.getElementById('stat').innerHTML =
+      '已测 <b>'+(i+1)+'</b>/'+sites.length+'　可用 <b>'+ok+'</b>　连不上 <b>'+bad+'</b>';
+    await new Promise(r=>setTimeout(r,120));
+  }
+  showNote(ok, bad);
+}
+
+function showNote(ok, bad){
+  const n = document.getElementById('note');
+  n.style.display='block';
+  n.innerHTML = '<b>结果：可用 '+ok+' 个，连不上 '+bad+' 个</b><br><br>'
+    + '「连不上」大多是<b>域名被 DNS 污染</b>（国内解析不了，开 VPN 就正常），'
+    + '或者源本身已失效。<br>'
+    + '把上面的<b>可用清单</b>截图发我，我据此给你的配置只留能直连的源（或做一版"国内可用"配置）。';
+}
+
+function esc(s){return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+</script>
+</body>
+</html>
