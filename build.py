@@ -969,7 +969,7 @@ def main() -> int:
 
     # 设计稿等单页直接发布
     try:
-        for name in ("audio.html", "ytest.html"):
+        for name in ("audio.html", "ytest.html", "comic.html"):
             s = ROOT / name
             if s.exists():
                 (DIST / name).write_bytes(s.read_bytes())
