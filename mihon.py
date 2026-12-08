@@ -13,8 +13,10 @@ import build
 INDEX_URL = "https://cdn.jsdelivr.net/gh/keiyoushi/extensions@main/index.json"
 
 # APK 托管在 Pages（OSS 公网禁止分发 .apk）；图标放 OSS（国内稳）
-PAGES_BASE = "https://zxlik.github.io/tvbox-config/mihon/"
-OSS_ICON_BASE = "https://whhold.oss-cn-beijing.aliyuncs.com/mihon/icon/"
+PAGES_ROOT = "https://zxlik.github.io/tvbox-config/"
+OSS_ROOT = "https://whhold.oss-cn-beijing.aliyuncs.com/"
+PAGES_BASE = PAGES_ROOT + "mihon/"
+OSS_ICON_BASE = OSS_ROOT + "mihon/icon/"
 # 兵怫签名指纹（我们转宿的是 Keiyoushi 的 APK，必须用他们的）
 KEYIOUSHI_FP = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
 
@@ -289,7 +291,7 @@ def render_html(items, hosted=None):
     return doc
 
 
-def write_repo(items, outdir):
+def write_repo(items, outdir, subdir="mihon"):
     """挑精选，下载 APK 托管，生成 repo.json + index.min.json。"""
     cand = [x for x in items if x["cats"] and x.get("alive") and x["apk"]]
     cand.sort(key=lambda x: (x["nsfw"], x["name"]))  # 同桶里非 18+ 优先
@@ -311,9 +313,9 @@ def write_repo(items, outdir):
         if x["pkg"] not in used:
             picked.append(x)
             used.add(x["pkg"])
-    apk_dir = outdir / "mihon" / "apk"
+    apk_dir = outdir / subdir / "apk"
     apk_dir.mkdir(parents=True, exist_ok=True)
-    icon_dir = outdir / "mihon" / "icon"
+    icon_dir = outdir / subdir / "icon"
     icon_dir.mkdir(parents=True, exist_ok=True)
 
     def dl(x):
@@ -355,8 +357,8 @@ def write_repo(items, outdir):
                 "name": x["name"],
                 "packageName": x["pkg"],
                 "resources": {
-                    "apkUrl": PAGES_BASE + "apk/" + name,
-                    "iconUrl": OSS_ICON_BASE + x["pkg"] + ".png",
+                    "apkUrl": PAGES_ROOT + subdir + "/apk/" + name,
+                    "iconUrl": OSS_ROOT + subdir + "/icon/" + x["pkg"] + ".png",
                 },
                 "extensionLib": (x["version"].rsplit(".", 1)[0] if x["version"] else "1.0"),
                 "versionCode": int(x["code"] or 0),
@@ -381,10 +383,10 @@ def write_repo(items, outdir):
         "iconUrl": None,
         "extensionList": {"extensions": entries},
     }
-    (outdir / "mihon" / "store.json").write_text(
+    (outdir / subdir / "store.json").write_text(
         json.dumps(store, ensure_ascii=False), encoding="utf-8")
-    (outdir / "mihon" / "repo.json").write_text(json.dumps({
-        "index_v2": PAGES_BASE + "store.json",
+    (outdir / subdir / "repo.json").write_text(json.dumps({
+        "index_v2": PAGES_BASE + subdir + "/store.json",
         "meta": {
             "name": "zxlik 精选扩展",
             "shortName": "ZXL",
@@ -401,6 +403,16 @@ def run(outdir, base=None):
     (outdir / "mihon.html").write_text(render_html(items, hosted), encoding="utf-8")
     print(f"[mihon] 清单 {len(items)} 个（在线 {sum(1 for x in items if x.get('alive'))}），"
           f"自建仓库收录 {n} 个，托管图标 {len(hosted)} 个")
+
+    # 中文专用仓库（中文内容 + 国内能直连）
+    pkgfile = build.ROOT / "mihon-zh-packages.txt"
+    if pkgfile.exists():
+        pkgs = {l.strip() for l in pkgfile.read_text(encoding="utf-8").splitlines()
+                if l.strip() and not l.startswith("#")}
+        zh = [x for x in items if x.get("pkg") in pkgs]
+        if zh:
+            n2, _ = write_repo(zh, outdir, subdir="mihon-zh")
+            print(f"[mihon-zh] 中文仓库收录 {n2} 个")
 
 
 if __name__ == "__main__":
