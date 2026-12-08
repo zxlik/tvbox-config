@@ -386,7 +386,7 @@ def write_repo(items, outdir, subdir="mihon"):
     (outdir / subdir / "store.json").write_text(
         json.dumps(store, ensure_ascii=False), encoding="utf-8")
     (outdir / subdir / "repo.json").write_text(json.dumps({
-        "index_v2": PAGES_BASE + subdir + "/store.json",
+        "index_v2": PAGES_ROOT + subdir + "/store.json",
         "meta": {
             "name": "zxlik 精选扩展",
             "shortName": "ZXL",
