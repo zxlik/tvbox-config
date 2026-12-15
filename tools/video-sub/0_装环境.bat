@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
@@ -55,6 +55,6 @@ if not exist config.json (
 echo.
 echo ============================================
 echo   装好了
-echo   下一步：编辑 config.json 填 key，然后双击 字幕工具.py
+echo   下一步：编辑 config.json 填 key，然后双击 视频处理工具.py
 echo ============================================
 pause

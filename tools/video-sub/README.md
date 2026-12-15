@@ -1,17 +1,21 @@
-# 视频外挂字幕（韩语 → 中文）
+# 视频工具：导出音轨 + 外挂字幕（外语 → 中文）
 
-把视频（直播录播）转成**中文字幕文件（.srt）**，播放器挂字幕用，不用烧进画面。
-
-- 转写：本地 faster-whisper（走 4060Ti，免费）
-- 翻译：LLM 批量翻（便宜，可选通义千问 / DeepSeek）
+一个工具搞定：**导入视频 → 导出音轨 → 提取文字（转写）→ 翻译 → 外挂字幕**。
+- 音轨导出：M4A / MP3 / WAV，可选目录，支持批量
+- 转写：本地 faster-whisper（有 N 卡走显卡，没有也能用 CPU）
+- 翻译：LLM 批量翻（可选通义千问 / DeepSeek）
 - 输出：`视频名.srt`，和视频放同一目录，PotPlayer / mpv / Kodi / Jellyfin / 电视盒子会自动加载
 
-## 两种用法
+## 三种用法
 
-### A. 小界面（推荐，有进度条）
+### A. 一键小界面（推荐）
 
-**双击 `字幕工具.py`**（或 `python 字幕工具.py`）→ 选文件 → 选语言/模型 → 点「开始转字幕」。
+**双击 `视频处理工具.py`** → 选择视频（可多选）→ 勾选「导出音轨 / 转写 / 翻译」→ 开始。
 有进度条、阶段提示和日志。
+
+### B. 只要字幕（老界面）
+
+**双击 `字幕工具.py`** → 选文件 → 选语言/模型 → 点「开始转字幕」。
 
 ### B. 命令行
 
@@ -27,7 +31,7 @@ python translate_srt.py 视频.segments.json
 
 **https://whhold.oss-cn-beijing.aliyuncs.com/tools/video-sub.zip**
 
-解压后双击 `0_装环境.bat` → 填 `config.json` → 双击 `字幕工具.py`。
+解压后双击 `0_装环境.bat` → 填 `config.json` → 双击 `视频处理工具.py`。
 
 ## 第一次准备（家里那台）
 
@@ -35,7 +39,7 @@ python translate_srt.py 视频.segments.json
 
 装完后：
 1. 用记事本编辑 `config.json`，填上翻译 key
-2. 双击 `字幕工具.py` 开始用
+2. 双击 `视频处理工具.py` 开始用
 
 （如果 `0_装环境.bat` 自动装 Python/ffmpeg 失败，看它里面的提示手动装即可。）
 
@@ -58,7 +62,8 @@ python translate_srt.py 视频.segments.json
 
 ## 文件
 
-- `字幕工具.py` —— **小界面版**（有进度条，推荐）
+- `视频处理工具.py` —— **主界面**：导出音轨 + 转写 + 翻译 + 字幕（推荐）
+- `字幕工具.py` —— 仅字幕的老界面
 - `asr.py` —— 提取音轨 + 转写（Segments JSON）
 - `translate_srt.py` —— 批量翻译 + 生成 SRT
 - `一键转字幕.bat` —— 命令行一键跑
