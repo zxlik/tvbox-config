@@ -17,9 +17,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CFG = HERE / "config.json"
 
-SYS = ("你是一个字幕翻译引擎。把给定的外语台词翻译成简体中文。"
-       "要求：口语化、自然、符合影视字幕习惯，不要翻译人名以外的专有名词，"
-       "不要加任何解释，不要加引号。严格按行输出，每行格式：序号|译文")
+SYS = ("你是专业的影视字幕翻译引擎。把给定的外语台词翻译成简体中文。\n"
+       "要求：\n"
+       "1. 口语化、自然，像真人说话，符合中文表达习惯；\n"
+       "2. 每句尽量简短（一行不超过 20 个字），方便字幕阅读；\n"
+       "3. 结合上下文保持语气、人称、称呼一致；人名、地名、专有名词全片统一；\n"
+       "4. 不要翻译腔：避免“被”字句、欧化长句、逐字直译；\n"
+       "5. 不要加解释、不要加引号、不要加括号注释；\n"
+       "6. 严格按行输出，每行格式：序号|译文。")
 
 LINE_RE = re.compile(r"^\s*(\d+)\s*[|｜]\s*(.+?)\s*$")
 
@@ -67,9 +72,9 @@ def parse(text, idxs):
 def batch_prompt(items, i, batch, total):
     ctx = ""
     if i > 0:
-        prev = items[max(0, i - 3):i]
+        prev = items[max(0, i - 5):i]
         ctx = "上文（只供语气参考，不要翻译）：\n" + \
-              "\n".join(f"{j+1}|{items[j]['text']}" for j in range(max(0, i - 3), i)) + "\n\n"
+              "\n".join(f"{j+1}|{items[j]['text']}" for j in range(max(0, i - 5), i)) + "\n\n"
     lines = "\n".join(f"{k+1}|{items[k]['text']}" for k in range(i, min(i + batch, total)))
     return (ctx + f"翻译第 {i+1}~{min(i+batch, total)} 行，共 {total} 行：\n" + lines)
 

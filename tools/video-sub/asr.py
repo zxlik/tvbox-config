@@ -23,9 +23,9 @@ def extract_audio(src: Path, dst: Path) -> None:
     )
 
 
-def run(src, model="large-v3-turbo", lang="ko", out="", device="cuda",
-        compute_type="int8_float16", keep_audio=False,
-        on_progress=None, on_log=None):
+def run(src, model="large-v3", lang="ko", out="", device="cuda",
+        compute_type="int8_float16", keep_audio=False, beam_size=5,
+        vad_filter=True, on_progress=None, on_log=None):
     """返回 segments.json 路径。on_progress(0~1, 说明)。"""
     def log(m):
         if on_log:
@@ -52,7 +52,7 @@ def run(src, model="large-v3-turbo", lang="ko", out="", device="cuda",
     log(f"开始转写（{lang}）...")
 
     segments, info = m.transcribe(
-        str(audio), language=lang, vad_filter=True, beam_size=5,
+        str(audio), language=lang, vad_filter=vad_filter, beam_size=beam_size,
         condition_on_previous_text=True,
     )
     dur = float(getattr(info, "duration", 0) or 0)
@@ -76,15 +76,18 @@ def run(src, model="large-v3-turbo", lang="ko", out="", device="cuda",
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("input")
-    ap.add_argument("--model", default="large-v3-turbo")
+    ap.add_argument("--model", default="large-v3")
     ap.add_argument("--lang", default="ko")
     ap.add_argument("--out", default="")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--compute-type", default="int8_float16")
+    ap.add_argument("--beam-size", type=int, default=5)
+    ap.add_argument("--no-vad", action="store_true")
     ap.add_argument("--keep-audio", action="store_true")
     a = ap.parse_args()
     run(a.input, model=a.model, lang=a.lang, out=a.out, device=a.device,
         compute_type=a.compute_type, keep_audio=a.keep_audio,
+        beam_size=a.beam_size, vad_filter=not a.no_vad,
         on_log=print, on_progress=lambda p, m: print(f"  {int(p*100)}% {m}"))
 
 

@@ -113,13 +113,27 @@ class App(tk.Tk):
         self.lang.grid(row=0, column=2, sticky="w", **p)
         ttk.Label(f3, text="模型").grid(row=0, column=3, sticky="w", **p)
         self.model = ttk.Combobox(f3, values=MODELS, width=16, state="readonly")
-        self.model.current(0)
+        self.model.current(1)  # 默认 large-v3（质量优先）
         self.model.grid(row=0, column=4, sticky="w", **p)
         ttk.Label(f3, text="设备").grid(row=1, column=1, sticky="w", **p)
         self.device = ttk.Combobox(f3, values=[n for n, _ in DEVICES],
                                    width=12, state="readonly")
         self.device.current(0)
         self.device.grid(row=1, column=2, sticky="w", **p)
+        ttk.Label(f3, text="预设").grid(row=2, column=0, sticky="w", **p)
+        self.preset = ttk.Combobox(
+            f3, values=["自定义", "标准（快）", "高质量（慢）"],
+            width=14, state="readonly")
+        self.preset.current(0)
+        self.preset.bind("<<ComboboxSelected>>", lambda e: self.apply_preset())
+        self.preset.grid(row=2, column=1, sticky="w", **p)
+        ttk.Label(f3, text="beam").grid(row=2, column=2, sticky="w", **p)
+        self.beam = ttk.Spinbox(f3, from_=1, to=20, width=4)
+        self.beam.set(5)
+        self.beam.grid(row=2, column=3, sticky="w", **p)
+        self.vad = tk.BooleanVar(value=True)
+        ttk.Checkbutton(f3, text="VAD 降噪", variable=self.vad).grid(
+            row=2, column=4, sticky="w", **p)
 
         # ④ 翻译
         f4 = ttk.LabelFrame(self, text="④ 翻译（可选）")
@@ -171,6 +185,19 @@ class App(tk.Tk):
         d = filedialog.askdirectory(title="音轨输出目录")
         if d:
             self.audio_dir.set(d)
+
+    def apply_preset(self):
+        p = self.preset.get()
+        if "高质量" in p:
+            self.model.set("large-v3")
+            self.beam.set(10)
+            self.bi.set(True)
+            self.vad.set(False)
+        elif "标准" in p:
+            self.model.set("large-v3-turbo")
+            self.beam.set(5)
+            self.bi.set(False)
+            self.vad.set(True)
 
     def open_dir(self):
         if self.out_dir:
@@ -238,6 +265,8 @@ class App(tk.Tk):
                             asr_src, model=self.model.get(),
                             lang=dict(LANGS)[self.lang.get()],
                             out=str(seg_file), device=dev, compute_type=compute,
+                            beam_size=int(self.beam.get()),
+                            vad_filter=self.vad.get(),
                             on_progress=p1,
                             on_log=lambda m: self.q.put(("log", m)))
                     # ④ 翻译
