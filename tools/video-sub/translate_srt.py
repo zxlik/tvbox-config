@@ -6,6 +6,7 @@
     python translate_srt.py 视频.segments.json --bilingual
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -79,11 +80,36 @@ def batch_prompt(items, i, batch, total):
     return (ctx + f"翻译第 {i+1}~{min(i+batch, total)} 行，共 {total} 行：\n" + lines)
 
 
-def translate_all(cfg, items, batch, on_progress=None):
+def _items_sig(items):
+    return hashlib.md5(json.dumps([s.get("text", "") for s in items],
+                                  ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def translate_all(cfg, items, batch, on_progress=None, cache_path=None):
     total = len(items)
     results = {}
+    sig = _items_sig(items)
+    if cache_path and Path(cache_path).exists():
+        try:
+            c = json.loads(Path(cache_path).read_text(encoding="utf-8"))
+            if c.get("sig") == sig:
+                results = {int(k): v for k, v in c.get("results", {}).items()}
+        except Exception:  # noqa: BLE001
+            results = {}
+
+    def save_cache():
+        if cache_path:
+            Path(cache_path).write_text(
+                json.dumps({"sig": sig, "results": results}, ensure_ascii=False),
+                encoding="utf-8")
+
     for i in range(0, total, batch):
         chunk = list(range(i, min(i + batch, total)))
+        if all((k + 1) in results for k in chunk):
+            if on_progress:
+                on_progress(min(1.0, min(i + batch, total) / total),
+                            f"翻译 {min(i+batch,total)}/{total}（已缓存）")
+            continue
         idxs = set(k + 1 for k in chunk)
         prompt = batch_prompt(items, i, batch, total)
         for attempt in range(2):
@@ -99,6 +125,7 @@ def translate_all(cfg, items, batch, on_progress=None):
         else:
             for k in chunk:
                 results[k + 1] = items[k]["text"]  # 翻不了就保留原文
+        save_cache()
         if on_progress:
             on_progress(min(1.0, min(i + batch, total) / total),
                         f"翻译 {min(i+batch,total)}/{total}")

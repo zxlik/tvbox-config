@@ -159,6 +159,9 @@ class App(tk.Tk):
         self.open_btn = ttk.Button(f5, text="打开输出目录", command=self.open_dir,
                                    state="disabled")
         self.open_btn.pack(side="left", **p)
+        self.resume = tk.BooleanVar(value=True)
+        ttk.Checkbutton(f5, text="断点续跑（跳过已完成）",
+                        variable=self.resume).pack(side="left", **p)
 
         bar = ttk.LabelFrame(self, text="进度")
         bar.pack(fill="x", **p)
@@ -249,26 +252,34 @@ class App(tk.Tk):
                 try:
                     # ② 导出音轨
                     if fmt:
-                        audio = export_audio(src, fmt, outdir,
-                                             lambda m: self.q.put(("log", m)))
+                        target = outdir / (src.stem + "." + fmt)
+                        if self.resume.get() and target.exists() and target.stat().st_size > 0:
+                            self.q.put(("log", "音轨已存在，跳过：" + str(target)))
+                            audio = target
+                        else:
+                            audio = export_audio(src, fmt, outdir,
+                                                 lambda m: self.q.put(("log", m)))
                     # ③ 转写
                     seg_file = src.with_suffix(".segments.json")
                     if self.do_asr.get():
-                        asr_src = src
-                        # 导出的是 wav 就直接拿来转写，省一次提取
-                        if audio and fmt == "wav":
-                            asr_src = audio
-                        def p1(pp, m, _i=idx):
-                            self.q.put(("p1", _i, pp))
-                            self.q.put(("stage", f"[{_i+1}/{total}] {m}"))
-                        seg_file = asr.run(
-                            asr_src, model=self.model.get(),
-                            lang=dict(LANGS)[self.lang.get()],
-                            out=str(seg_file), device=dev, compute_type=compute,
-                            beam_size=int(self.beam.get()),
-                            vad_filter=self.vad.get(),
-                            on_progress=p1,
-                            on_log=lambda m: self.q.put(("log", m)))
+                        if self.resume.get() and seg_file.exists() and seg_file.stat().st_size > 10:
+                            self.q.put(("log", "已有转写结果，跳过：" + str(seg_file)))
+                        else:
+                            asr_src = src
+                            # 导出的是 wav 就直接拿来转写，省一次提取
+                            if audio and fmt == "wav":
+                                asr_src = audio
+                            def p1(pp, m, _i=idx):
+                                self.q.put(("p1", _i, pp))
+                                self.q.put(("stage", f"[{_i+1}/{total}] {m}"))
+                            seg_file = asr.run(
+                                asr_src, model=self.model.get(),
+                                lang=dict(LANGS)[self.lang.get()],
+                                out=str(seg_file), device=dev, compute_type=compute,
+                                beam_size=int(self.beam.get()),
+                                vad_filter=self.vad.get(),
+                                on_progress=p1,
+                                on_log=lambda m: self.q.put(("log", m)))
                     # ④ 翻译
                     if self.do_tr.get():
                         if not Path(seg_file).exists():
@@ -287,7 +298,9 @@ class App(tk.Tk):
                         def p2(pp, m, _i=idx):
                             self.q.put(("p2", _i, pp))
                             self.q.put(("stage", f"[{_i+1}/{total}] {m}"))
-                        tr = translate_srt.translate_all(cfg, items, 30, on_progress=p2)
+                        tr = translate_srt.translate_all(
+                            cfg, items, 30, on_progress=p2,
+                            cache_path=str(seg_file.with_suffix(".tr.json")))
                         out = Path(seg_file).with_suffix(".srt")
                         translate_srt.write_srt(items, tr, out, self.bi.get())
                         self.q.put(("log", "字幕已生成：" + str(out)))
